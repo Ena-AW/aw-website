@@ -15,6 +15,21 @@
   function valueOf(job, name) {
     return name === 'location' ? job.country : name === 'model' ? job.workModel : job[name];
   }
+  // Every value a job has for a menu. A job in several places
+  // ("Athens, Greece · Lisbon, Portugal") counts in each of their countries.
+  function valuesOf(job, name) {
+    if (name === 'location' && String(job.location || '').indexOf(' · ') > -1) {
+      var seen = [];
+      job.location.split(' · ').forEach(function (place) {
+        var parts = place.split(',');
+        var c = parts.length > 1 ? parts[parts.length - 1].trim() : '';
+        if (c && seen.indexOf(c) < 0) seen.push(c);
+      });
+      if (seen.length) return seen;
+    }
+    var v = valueOf(job, name);
+    return v ? [v] : [];
+  }
 
   var jobs = [];
   var picked = { location: [], position: [], language: [], model: [] };   // what each menu has selected
@@ -74,8 +89,7 @@
 
     var counts = {};
     jobs.forEach(function (job) {
-      var v = valueOf(job, name);
-      if (v) counts[v] = (counts[v] || 0) + 1;
+      valuesOf(job, name).forEach(function (v) { counts[v] = (counts[v] || 0) + 1; });
     });
     Object.keys(counts).sort().forEach(function (v) {
       var opt = el('li', 'aw-dd__opt');
@@ -201,7 +215,7 @@
   function matches(job, q) {
     for (var i = 0; i < NAMES.length; i++) {
       var chosen = picked[NAMES[i]];
-      if (chosen.length && chosen.indexOf(valueOf(job, NAMES[i])) < 0) return false;
+      if (chosen.length && !valuesOf(job, NAMES[i]).some(function (v) { return chosen.indexOf(v) > -1; })) return false;
     }
     if (q) {
       var hay = norm([job.title, job.location, job.position, job.language, job.workModel].join(' '));
@@ -263,7 +277,7 @@
     if (params.get('q')) form.elements.q.value = params.get('q');
     NAMES.forEach(function (n) {
       var known = {};
-      jobs.forEach(function (job) { known[valueOf(job, n)] = true; });
+      jobs.forEach(function (job) { valuesOf(job, n).forEach(function (v) { known[v] = true; }); });
       picked[n] = (params.get(n) || '').split(',').filter(function (v) { return v && known[v]; });
     });
     // Old WordPress links (home page destinations): ?job__location_spec=lisbon-portugal,porto-portugal
