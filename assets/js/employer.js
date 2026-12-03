@@ -114,7 +114,9 @@
   //    Cloudflare Turnstile.
   // ==========================================================================
   (function initContactForm() {
-    // 🔧 EDITAR MANUALMENTE: URL do Web App do Google Apps Script
+    // Apps Script web app: used directly only on a local preview without Supabase.
+    // On the live site the form posts to the website-contact Edge Function, which
+    // forwards to this address (secret CONTACT_FORWARD_URL to change it there).
     var GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzsn7ejoJuRe6M5EpQfV4BzVbTyTi4ICkZ-d83IgpxQpOCykjvAfZ8E3wOn1lYqL_MtGw/exec';
 
     var form = document.getElementById('esContactForm');
@@ -171,12 +173,49 @@
     }
     function resetTurnstile() { if (window.turnstile) window.turnstile.reset(); }
 
+    // Light checks before sending; the website-contact Edge Function checks
+    // everything again, cleans it and applies rate limits.
+    var NAME_RE = /^[\p{L}\p{M}\p{N} .,'’&()\/-]+$/u;
+    function clean(v, multiline) {
+      v = String(v == null ? '' : v).normalize('NFC').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+      v = multiline ? v.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0B-\x1F\x7F]/g, '') : v.replace(/[\x00-\x1F\x7F]+/g, ' ').replace(/\s+/g, ' ');
+      return v.trim();
+    }
+    function problem(d) {
+      if (d.name.length < 2 || !NAME_RE.test(d.name)) return ['name', 'Please enter your name.'];
+      if (!/^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i.test(d.email)) return ['email', 'Please enter a valid email address.'];
+      if (d.phone && !/^\+?\d{6,16}$/.test(d.phone)) return ['phone', 'Use numbers only for the phone, with an optional + at the start.'];
+      if (d.company.length < 2) return ['company', 'Please enter your company name.'];
+      if (!d.hiresPerMonth) return ['hiresPerMonth', 'Please choose how many hires per month.'];
+      if (d.positions.length < 2) return ['positions', 'Please tell us which positions you want to fill.'];
+      if ((d.message.match(/https?:\/\/|www\./gi) || []).length > 2) return ['message', 'Please remove the links from your message.'];
+      return null;
+    }
+    function focusField(name) {
+      var el = form.elements[name];
+      if (el && el.focus) el.focus();
+    }
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       setStatus('', '');
       if (phoneField) sanitizePhone();   // última limpeza antes de enviar
 
-      var data = Object.fromEntries(new FormData(form).entries());
+      var raw = Object.fromEntries(new FormData(form).entries());
+      var data = {
+        name: clean(raw.name).slice(0, 80),
+        email: clean(raw.email).toLowerCase().slice(0, 100),
+        phone: clean(raw.phone).slice(0, 16),
+        jobTitle: clean(raw.jobTitle).slice(0, 80),
+        company: clean(raw.company).slice(0, 100),
+        hiresPerMonth: clean(raw.hiresPerMonth),
+        positions: clean(raw.positions).slice(0, 150),
+        message: clean(raw.message, true).slice(0, MESSAGE_MAX),
+        website: raw.website || '',
+        'cf-turnstile-response': raw['cf-turnstile-response'] || ''
+      };
+      var bad = problem(data);
+      if (bad) { setStatus(bad[1], 'error'); focusField(bad[0]); return; }
 
       // O Turnstile injeta o campo "cf-turnstile-response" dentro do form.
       if (!data['cf-turnstile-response']) {
@@ -184,23 +223,39 @@
         return;
       }
 
-      data.tipo = 'employer-solutions-lead';
       data.pageUrl = window.location.href;
-      data.submittedAt = new Date().toISOString();
+
+      // The Edge Function when Supabase is set up (the live site); the Apps
+      // Script directly only on a local preview without Supabase.
+      var endpoint = form.getAttribute('data-endpoint') || '';
+      var direct = !/^https:\/\//.test(endpoint);
+      var request = direct
+        ? fetch(GAS_ENDPOINT, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({ tipo: 'employer-solutions-lead', submittedAt: new Date().toISOString() }, data))
+          }).then(function () { return { ok: true, body: {} }; })
+        : fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok, body: body }; });
+          });
 
       submitBtn.disabled = true;
       submitBtn.textContent = 'Sending…';
 
-      fetch(GAS_ENDPOINT, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(data)
-      })
-        .then(function () {
-          setStatus('Thanks! We’ll be in touch shortly.', 'success');
-          form.reset();
-          updateMessageCounter();
+      request
+        .then(function (r) {
+          if (r.ok) {
+            setStatus('Thanks! We’ll be in touch shortly.', 'success');
+            form.reset();
+            updateMessageCounter();
+          } else {
+            setStatus((r.body && r.body.error) || 'Something went wrong. Please try again.', 'error');
+            if (r.body && r.body.field) focusField(r.body.field);
+          }
           resetTurnstile();
         })
         .catch(function () {

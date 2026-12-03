@@ -7,6 +7,7 @@ Each page in src/pages/ is plain HTML with three small placeholders:
   <!-- include:header -->  replaced by src/partials/header.html
   <!-- include:footer -->  replaced by src/partials/footer.html
   {{root}}                 relative path back to the site root ("./", "../", ...)
+  {{functions_url}}        the Supabase Edge Functions address ("" without Supabase)
 
 src/pages/index.html            -> _site/index.html
 src/pages/about-us/index.html   -> _site/about-us/index.html  (URL: /about-us/)
@@ -43,6 +44,7 @@ from datetime import date
 from pathlib import Path
 
 import seo
+from html_safe import safe_url, sanitize
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
@@ -91,6 +93,9 @@ def load_posts():
         posts = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
         posts = [p for p in posts if p.get("status", "published") == "published"]
     for p in posts:
+        # only formatting HTML and safe links reach the public page (html_safe.py)
+        p["body"] = sanitize(p["body"])
+        p["cover"] = safe_url(p.get("cover"))
         if not SLUG_RE.match(p["slug"]):
             sys.exit(f"post '{p['title']}': slug '{p['slug']}' may only use a-z, 0-9 and hyphens")
         words = len(re.sub(r"<[^>]+>", " ", p["body"]).split())
@@ -114,16 +119,27 @@ def load_jobs():
     """Published jobs as rows of website.jobs: from Supabase (the admin panel and
     the Atleable sync write there), or from data/jobs.json without Supabase."""
     if os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_ANON_KEY"):
-        return supabase_get("jobs", "select=*&status=eq.published&order=updated_at.desc")
+        return [safe_job(r) for r in supabase_get("jobs", "select=*&status=eq.published&order=updated_at.desc")]
     path = ROOT / "data" / "jobs.json"
     rows = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
-    return [{
+    return [safe_job(r) for r in [{
         "slug": j["slug"], "title": j["title"], "location": j.get("location", ""), "location_slug": j.get("locationSlug", ""),
         "country": j.get("country", ""), "position": j.get("position", ""), "language": j.get("language", ""),
         "employment_type": j.get("employmentType", ""), "work_model": j.get("workModel", ""),
         "salary": j.get("salary", ""), "description": j.get("description", ""), "apply_url": j.get("applyUrl", ""),
         "atleable_id": j.get("atleableId"), "created_at": j.get("createdAt", ""),
-    } for j in rows]
+    } for j in rows]]
+
+
+def safe_job(row):
+    """Job descriptions come from Atleable/Workable or the admin editor: keep
+    only formatting HTML (html_safe.py), and only http(s) apply links."""
+    row["description"] = sanitize(row.get("description") or "")
+    url = safe_url(row.get("apply_url"))
+    row["apply_url"] = url if url.lower().startswith(("https://", "http://")) else ""
+    if row.get("atleable_id") is not None and not re.fullmatch(r"\d{1,12}", str(row["atleable_id"])):
+        row["atleable_id"] = None
+    return row
 
 
 def write_job_data(rows):
@@ -164,10 +180,16 @@ PHONE_CODES = [
 ]
 
 
+def functions_url():
+    """Base address of the Supabase Edge Functions ("" without Supabase)."""
+    url = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+    return f"{url}/functions/v1" if url else ""
+
+
 def apply_endpoint():
     """The website-apply Edge Function, which forwards applications to Atleable."""
-    url = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
-    return f"{url}/functions/v1/website-apply" if url else ""
+    base = functions_url()
+    return f"{base}/website-apply" if base else ""
 
 
 def render_apply(job):
@@ -700,7 +722,7 @@ def build():
         if not seo.is_noindex(html):
             html = seo.add_head_tags(html, path, meta)
             sitemap.append((path, (meta or {}).get("modified") or (meta or {}).get("published")))
-        html = html.replace("{{root}}", root)
+        html = html.replace("{{root}}", root).replace("{{functions_url}}", functions_url())
 
         dest = OUT / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
