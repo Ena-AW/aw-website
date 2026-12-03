@@ -127,7 +127,7 @@ def load_jobs():
         "country": j.get("country", ""), "position": j.get("position", ""), "language": j.get("language", ""),
         "employment_type": j.get("employmentType", ""), "work_model": j.get("workModel", ""),
         "salary": j.get("salary", ""), "description": j.get("description", ""), "apply_url": j.get("applyUrl", ""),
-        "atleable_id": j.get("atleableId"), "created_at": j.get("createdAt", ""),
+        "atleable_id": j.get("atleableId"), "created_at": j.get("createdAt", ""), "questions": j.get("questions"),
     } for j in rows]]
 
 
@@ -139,7 +139,35 @@ def safe_job(row):
     row["apply_url"] = url if url.lower().startswith(("https://", "http://")) else ""
     if row.get("atleable_id") is not None and not re.fullmatch(r"\d{1,12}", str(row["atleable_id"])):
         row["atleable_id"] = None
+    row["questions"] = safe_questions(row.get("questions"))
     return row
+
+
+QUESTION_TYPES = ("short_text", "free_text", "boolean", "multiple_choice", "dropdown", "date", "numeric")
+QID_RE = re.compile(r"[\w-]{1,40}")
+
+
+def safe_questions(raw):
+    """The job's screening questions as the Atleable sync copied them (no
+    disqualifying marks): only the types the form can ask, with ids Atleable
+    made. File questions are left out: the form sends only the CV."""
+    out = []
+    for q in raw if isinstance(raw, list) else []:
+        if not isinstance(q, dict) or q.get("type") not in QUESTION_TYPES:
+            continue
+        qid, body = str(q.get("id") or ""), " ".join(str(q.get("body") or "").split())[:500]
+        if not QID_RE.fullmatch(qid) or not body:
+            continue
+        item = {"id": qid, "type": q["type"], "body": body, "required": q.get("required") is True}
+        if q["type"] in ("multiple_choice", "dropdown"):
+            item["choices"] = [{"id": str(c["id"]), "body": " ".join(str(c.get("body") or "").split())[:200]}
+                               for c in q.get("choices") or []
+                               if isinstance(c, dict) and QID_RE.fullmatch(str(c.get("id") or "")) and c.get("body")]
+            if len(item["choices"]) < 2:
+                continue
+            item["several"] = q["type"] == "multiple_choice" and q.get("single_answer") is False
+        out.append(item)
+    return out
 
 
 def write_job_data(rows):
@@ -192,6 +220,55 @@ def apply_endpoint():
     return f"{base}/website-apply" if base else ""
 
 
+def render_question(q, n):
+    """One screening question, named q_<id> as Atleable expects its answer."""
+    name, fid = f"q_{q['id']}", f"aw-a-q{n}"
+    req = " required" if q["required"] else ""
+    opt = "" if q["required"] else ' <span class="aw-aopt">optional</span>'
+    err = f'<p class="aw-aerr" id="{fid}-err" data-for="{esc(name)}"></p>'
+    data = f'data-question="{esc(q["id"])}" data-type="{q["type"]}"' + (' data-required="true"' if q["required"] else "")
+
+    def choices(items, kind):
+        return "".join(
+            f'<label class="aw-acheck aw-achoice"><input type="{kind}" name="{esc(name)}" value="{esc(cid)}"'
+            f'{req if kind == "radio" else ""} aria-describedby="{fid}-err"><span>{esc(text)}</span></label>'
+            for cid, text in items)
+
+    if q["type"] == "boolean" or q["type"] == "multiple_choice":
+        items = [("yes", "Yes"), ("no", "No")] if q["type"] == "boolean" else [(c["id"], c["body"]) for c in q["choices"]]
+        kind = "checkbox" if q.get("several") else "radio"
+        hint = '<p class="aw-ahint">Pick all that apply.</p>' if kind == "checkbox" else ""
+        return (f'        <fieldset class="aw-afield aw-aquestion" {data}>\n'
+                f'          <legend class="aw-alabel">{esc(q["body"])}{opt}</legend>{hint}\n'
+                f'          <div class="aw-achoices">{choices(items, kind)}</div>\n'
+                f'          {err}\n        </fieldset>')
+    label = f'<label class="aw-alabel" for="{fid}">{esc(q["body"])}{opt}</label>'
+    attrs = f'id="{fid}" name="{esc(name)}"{req} aria-describedby="{fid}-err"'
+    if q["type"] == "free_text":
+        field = f'<textarea class="aw-ainput aw-atext" {attrs} rows="4" maxlength="5000"></textarea>'
+    elif q["type"] == "dropdown":
+        opts = "".join(f'<option value="{esc(c["id"])}">{esc(c["body"])}</option>' for c in q["choices"])
+        field = f'<select class="aw-ainput aw-aselect" {attrs}><option value="">Choose…</option>{opts}</select>'
+    elif q["type"] == "date":
+        field = f'<input class="aw-ainput" {attrs} type="date" min="1900-01-01" max="2100-12-31">'
+    elif q["type"] == "numeric":
+        field = f'<input class="aw-ainput" {attrs} type="text" inputmode="decimal" maxlength="20">'
+    else:
+        field = f'<input class="aw-ainput" {attrs} type="text" maxlength="500">'
+    return f'        <div class="aw-afield aw-aquestion" {data}>\n          {label}\n          {field}\n          {err}\n        </div>'
+
+
+def render_questions(job):
+    """The job's screening questions, between the CV and the consent box."""
+    qs = job.get("questions") or []
+    if not qs:
+        return ""
+    return ('        <div class="aw-aquestions">\n'
+            '        <h3 class="aw-aqtitle">A few questions about you</h3>\n'
+            + "\n".join(render_question(q, n) for n, q in enumerate(qs, 1))
+            + '\n        </div>\n')
+
+
 def render_apply(job):
     """The apply form. Jobs from Atleable send the CV straight to that job's
     pipeline in Atleable (via website-apply); other jobs use their apply link."""
@@ -239,7 +316,7 @@ def render_apply(job):
           <p class="aw-ahint" id="aw-a-cv-hint">PDF or Word, up to 10 MB.</p>
           <p class="aw-aerr" id="aw-a-cv-err" data-for="cv"></p>
         </div>
-        <div class="aw-afield">
+{render_questions(job)}        <div class="aw-afield">
           <label class="aw-acheck">
             <input type="checkbox" name="consent" value="true" required aria-describedby="aw-a-consent-err">
             <span data-consent-text>{esc(CONSENT_TEXT)} <a href="{{{{root}}}}privacy-policy/" target="_blank" rel="noopener">Read the Privacy Policy</a>.</span>
