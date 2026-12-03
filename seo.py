@@ -190,9 +190,17 @@ def job_posting(job, url):
     website.jobs table. This is what lets jobs show up in Google's job search.
     Google requires title, description, datePosted, hiringOrganization and
     jobLocation; validThrough and baseSalary are recommended."""
-    city, _, country = (job.get("location") or "").rpartition(",")
+    # A job in several places reads "Athens, Greece · Lisbon, Portugal" and
+    # gets one Place for each (Google takes a list).
+    places = []
+    for loc in (job.get("location") or "").split(" · ") or [""]:
+        city, _, ctry = loc.rpartition(",")
+        ctry = (ctry or job.get("country") or "").strip()
+        c = COUNTRY_CODES.get(ctry.lower(), ctry)
+        places.append({"@type": "Place", "address": {
+            "@type": "PostalAddress", "addressLocality": city.strip() or ctry, "addressCountry": c}})
+    city, _, country = (job.get("location") or "").split(" · ")[0].rpartition(",")
     country = (country or job.get("country") or "").strip()
-    code = COUNTRY_CODES.get(country.lower(), country)
     data = {
         "@type": "JobPosting",
         "title": job["title"],
@@ -202,8 +210,7 @@ def job_posting(job, url):
         "identifier": {"@type": "PropertyValue", "name": SITE_NAME, "value": job.get("atleable_id") or job["slug"]},
         "hiringOrganization": {"@type": "Organization", "name": SITE_NAME, "sameAs": SITE_URL + "/",
                                "logo": ORGANIZATION["logo"]},
-        "jobLocation": {"@type": "Place", "address": {
-            "@type": "PostalAddress", "addressLocality": city.strip() or country, "addressCountry": code}},
+        "jobLocation": places[0] if len(places) == 1 else places,
         # true when people apply on the job page itself, false when "Apply" leads elsewhere
         "directApply": not job.get("apply_url"),
     }

@@ -370,7 +370,7 @@ def load_city_photos():
 def photo_pool(job, library):
     """The Unsplash photos a job can use: its city's, or else every photo of its
     country's cities (for "Portugal" or a small town). Returns (key, photos)."""
-    loc = job.get("location") or ""
+    loc = (job.get("location") or "").split(" · ")[0]   # a job in several places: its main one
     city = place_key(loc.split(",")[0]) if "," in loc else ""
     if city in library["cities"]:
         return city, library["cities"][city]
@@ -431,7 +431,10 @@ def job_summary(job, loc):
 
 def render_job(template, job):
     loc = job.get("location") or job.get("country") or ""
-    city = loc.split(",")[0].strip()
+    # A job in several places reads "Athens, Greece · Lisbon, Portugal": the
+    # facts list them all, the heading names the cities.
+    cities = [p.split(",")[0].strip() for p in loc.split(" · ") if p.strip()]
+    city = " · ".join(cities) if len(cities) > 1 else loc.split(",")[0].strip()
     facts = [("Location", loc), ("Language", job.get("language")), ("Work model", job.get("work_model")),
              ("Contract", job.get("employment_type")), ("Gross pay", job.get("salary"))]
     facts = [(k, v) for k, v in facts if v]
@@ -465,7 +468,7 @@ def render_job(template, job):
     </div>
   </section>''' for i, (t, h) in enumerate(chapters))
     bar_html = "".join(f'<li><a class="aw-bar__link" href="#{ids[i]}">{esc(bar_label(t, i))}</a></li>' for i, (t, _) in enumerate(chapters))
-    country = (job.get("country") or loc.split(",")[-1]).strip().lower()
+    country = (job.get("country") or loc.split(" · ")[0].split(",")[-1]).strip().lower()
     photo = ROOT / "media" / "destinations" / f"{country}.jpg"
     if photos:
         photo_html = f'        <figure class="aw-photo aw-intro__photo">{photo_img(photos[0], "(min-width: 992px) 56vw, 92vw", eager=True)}</figure>'
