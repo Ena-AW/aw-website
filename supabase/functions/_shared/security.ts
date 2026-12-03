@@ -79,7 +79,7 @@ export function sameKey(a: string, b: string): boolean {
 // kept only when `multiline` is true.
 export function cleanText(value: unknown, max: number, multiline = false): string {
   let s = String(value ?? "").normalize("NFC");
-  s = s.replace(/[​-‏‪-‮⁦-⁩﻿]/g, "");     // zero-width and bidi overrides
+  s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "");     // zero-width and bidi overrides
   s = multiline
     ? s.replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0B-\x1F\x7F]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n")
     : s.replace(/[\x00-\x1F\x7F]+/g, " ").replace(/\s+/g, " ");
