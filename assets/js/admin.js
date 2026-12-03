@@ -203,7 +203,7 @@
   // domains in ALLOWED_DOMAINS. The database checks this too (website.admin_login
   // and website.is_staff), limits new sign-ins per account and network, and
   // locks an account for 30 minutes after too many.
-  var ALLOWED_DOMAINS = ['atleanworld.com'];
+  var ALLOWED_DOMAINS = ['atleanworld.com', 'atlean.ai'];
   function domainAllowed(email) {
     return ALLOWED_DOMAINS.indexOf(String(email || '').toLowerCase().split('@').pop()) !== -1;
   }
@@ -221,7 +221,7 @@
     setTimeout(function () { google.disabled = false; }, 5000);   // no rapid repeat clicks
     sb.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: location.origin + location.pathname, queryParams: { hd: ALLOWED_DOMAINS[0], prompt: 'select_account' } }
+      options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } }
     }).then(function (res) {
       if (res.error) showAuth(res.error.message);
     });

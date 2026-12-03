@@ -170,7 +170,7 @@ Over the limit the function answers `429` with a `Retry-After` header and a frie
 
 ### Admin sign-in
 
-- Only `@atleanworld.com` Google accounts. The list is `website.allowed_login_domains()` in the database and `ALLOWED_DOMAINS` in `assets/js/admin.js`; change both to allow another domain.
+- Only `@atleanworld.com` and `@atlean.ai` Google accounts. The list is `website.allowed_login_domains()` in the database and `ALLOWED_DOMAINS` in `assets/js/admin.js`; change both to allow another domain.
 - After Google sign-in the panel calls `website.admin_login()`, which approves that login session for 12 hours (renewed while the panel is open). It refuses, and logs in `website.login_attempts`:
   - accounts outside the allowed domains or not under Users;
   - more than 5 new sign-ins for one account in 15 minutes (the account is then locked for 30 minutes; an admin can unlock it under Users);

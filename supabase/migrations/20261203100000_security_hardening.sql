@@ -51,7 +51,7 @@ grant execute on function website.rate_limit_hit(text, text, integer, integer) t
 -- The email domains that may use the website admin. Change this list to allow another domain.
 create or replace function website.allowed_login_domains() returns text[]
 language sql immutable set search_path = '' as $$
-  select array['atleanworld.com']::text[];
+  select array['atleanworld.com', 'atlean.ai']::text[];
 $$;
 
 create or replace function website.email_allowed(p_email text) returns boolean
