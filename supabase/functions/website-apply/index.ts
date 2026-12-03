@@ -21,7 +21,7 @@ const ATLEABLE_URL = Deno.env.get("ATLEABLE_APPLY_URL") ||
   "https://aw-ats-458449481561.europe-west1.run.app/api/website/applications";
 const MAX_CV = 10 * 1024 * 1024;
 const CV_TYPES = /\.(pdf|docx?)$/i;
-const MAX_ANSWERS = 20_000;     // characters of questionnaire answers (JSON)
+const MAX_ANSWERS = 200_000;    // characters of questionnaire answers (JSON)
 
 // Screening answers arrive as JSON: keep only plain text values, trimmed and cut to size.
 function cleanAnswers(raw: string): string | null {
@@ -31,7 +31,7 @@ function cleanAnswers(raw: string): string | null {
   try { data = JSON.parse(raw); } catch { return null; }
   const walk = (v: unknown, depth: number): unknown => {
     if (depth > 4) return null;
-    if (typeof v === "string") return cleanText(v, 2000, true);
+    if (typeof v === "string") return cleanText(v, 5000, true);   // a paragraph answer: 5,000 at most
     if (typeof v === "number" || typeof v === "boolean" || v === null) return v;
     if (Array.isArray(v)) return v.slice(0, 50).map((x) => walk(x, depth + 1));
     if (typeof v === "object") {
@@ -99,6 +99,12 @@ Deno.serve(async (req) => {
   const cvName = cleanText(cv.name, 150).replace(/[\\/:*?"<>|]+/g, "_") || "cv.pdf";
   const answers = cleanAnswers(String(form.get("answers") ?? ""));
   if (answers === null) return fail(422, "Some answers could not be read. Please reload the page and try again.");
+  // The ids of the screening questions the job page asked (Atleable then
+  // holds the applicant to the required ones among them).
+  const shown = text("questions_shown", 1500).replace(/\s+/g, "");
+  if (shown && !/^[\w-]{1,40}(,[\w-]{1,40}){0,49}$/.test(shown)) {
+    return fail(422, "Some answers could not be read. Please reload the page and try again.");
+  }
   const consentAt = text("consent_at", 40);
   if (consentAt && (isNaN(Date.parse(consentAt)) || Math.abs(Date.now() - Date.parse(consentAt)) > 86400_000)) {
     return fail(422, "Please tick the box to agree to how we use your data.", "consent");
@@ -139,6 +145,7 @@ Deno.serve(async (req) => {
   out.set("phone", phone);
   if (linkedin) out.set("linkedin_url", linkedin);
   if (answers) out.set("answers", answers);
+  if (shown) out.set("questions_shown", shown);
   out.set("consent", "true");
   out.set("consent_text", text("consent_text", 2000));
   out.set("consent_at", consentAt || new Date().toISOString());

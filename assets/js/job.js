@@ -85,11 +85,14 @@
     if (el) el.textContent = text || '';
     if (input) {
       if (text) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+      var box = input.closest('.aw-aquestion');
+      if (box) box.classList.toggle('is-invalid', !!text);
     }
   }
   function clearErrors() {
     [].forEach.call(form.querySelectorAll('.aw-aerr'), function (el) { el.textContent = ''; });
     [].forEach.call(form.querySelectorAll('[aria-invalid]'), function (el) { el.removeAttribute('aria-invalid'); });
+    [].forEach.call(form.querySelectorAll('.aw-aquestion.is-invalid'), function (el) { el.classList.remove('is-invalid'); });
     status.textContent = '';
     status.className = 'aw-astatus';
   }
@@ -108,6 +111,9 @@
   phoneInput.addEventListener('input', function () {
     var clean = phoneInput.value.replace(/[^\d ]/g, '');
     if (clean !== phoneInput.value) phoneInput.value = clean;
+  });
+  form.addEventListener('change', function (e) {
+    if (e.target.name && e.target.name.indexOf('q_') === 0) setError(e.target.name, '');
   });
   form.addEventListener('input', function (e) {
     var name = e.target.name === 'phone_number' ? 'phone' : e.target.name;
@@ -132,6 +138,49 @@
       .replace(/[\x00-\x1F\x7F]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  // ==========================================================================
+  // The job's screening questions (from Atleable). Answers go to Atleable
+  // keyed by question id: text, "yes"/"no", a choice id (a list of ids when
+  // several may be picked), "YYYY-MM-DD" or a number.
+  // ==========================================================================
+  var questions = [].slice.call(form.querySelectorAll('.aw-aquestion'));
+
+  function answerOf(box) {
+    var name = 'q_' + box.getAttribute('data-question');
+    var type = box.getAttribute('data-type');
+    var inputs = [].slice.call(form.querySelectorAll('[name="' + name + '"]'));
+    if (type === 'boolean' || type === 'multiple_choice') {
+      var picked = inputs.filter(function (i) { return i.checked; }).map(function (i) { return i.value; });
+      if (inputs.length && inputs[0].type === 'checkbox') return picked;
+      return picked[0] || '';
+    }
+    var input = inputs[0];
+    if (!input) return '';
+    return type === 'free_text' ? String(input.value || '').trim() : clean(input.value);
+  }
+
+  function blank(v) { return Array.isArray(v) ? !v.length : !v; }
+
+  // the problem with one answer, or ''
+  function questionProblem(box, value) {
+    var type = box.getAttribute('data-type');
+    if (blank(value)) return box.hasAttribute('data-required') ? 'Please answer this question.' : '';
+    if (type === 'short_text' && value.length > 500) return 'Keep it under 500 characters.';
+    if (type === 'free_text' && value.length > 5000) return 'Keep it under 5,000 characters.';
+    if (type === 'numeric' && !/^-?\d{1,12}([.,]\d{1,4})?$/.test(value)) return 'Enter a number.';
+    if (type === 'date' && !/^(19|20)\d\d-\d\d-\d\d$/.test(value)) return 'Enter a date.';
+    return '';
+  }
+
+  function answers() {
+    var out = {};
+    questions.forEach(function (box) {
+      var v = answerOf(box);
+      if (!blank(v)) out[box.getAttribute('data-question')] = v;
+    });
+    return out;
+  }
+
   function check() {
     var first = null;
     function bad(field, text) { setError(field, text); if (!first) first = field; }
@@ -145,6 +194,10 @@
     if (!f) bad('cv', 'Please attach your CV.');
     else if (!/\.(pdf|docx?)$/i.test(f.name)) bad('cv', 'Your CV must be a PDF or Word file (.pdf, .doc, .docx).');
     else if (f.size > MAX_CV) bad('cv', 'Your CV is larger than 10 MB. Please send a smaller file.');
+    questions.forEach(function (box) {
+      var problem = questionProblem(box, answerOf(box));
+      if (problem) bad('q_' + box.getAttribute('data-question'), problem);
+    });
     if (!form.elements.consent.checked) bad('consent', 'Please tick the box to send your application.');
     if (first) {
       var input = inputFor(first);
@@ -173,6 +226,11 @@
     data.set('phone', phoneValue());
     if (li) data.set('linkedin_url', li);
     data.set('cv', cvInput.files[0], cvInput.files[0].name);
+    if (questions.length) {
+      data.set('answers', JSON.stringify(answers()));
+      // the questions this page asked: Atleable holds the applicant to these
+      data.set('questions_shown', questions.map(function (b) { return b.getAttribute('data-question'); }).join(','));
+    }
     data.set('consent', 'true');
     data.set('consent_text', form.elements.consent_text.value);
     data.set('consent_at', consentAt || new Date().toISOString());
