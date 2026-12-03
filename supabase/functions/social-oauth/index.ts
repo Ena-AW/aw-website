@@ -13,6 +13,7 @@
 // Deploy with JWT verification off (the providers' redirect carries no login):
 //   supabase functions deploy social-oauth --no-verify-jwt
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
+import { clientIp, originAllowed, overLimit, staffRole, tooMany } from "../_shared/security.ts";
 
 const LI_VERSION = Deno.env.get("LINKEDIN_VERSION") || "202606";
 const LI_SCOPES = "r_organization_social w_organization_social rw_organization_admin";
@@ -30,8 +31,16 @@ const json = (status: number, body: unknown) =>
 function selfUrl() {
   return `${Deno.env.get("SUPABASE_URL")!.replace(/\/+$/, "")}/functions/v1/social-oauth`;
 }
+// Only back to the website's own admin page (never to another site).
+function safeReturn(returnTo: string) {
+  try {
+    const u = new URL(returnTo);
+    if (originAllowed(u.origin) && /\/admin\/?$/.test(u.pathname)) return u.origin + u.pathname;
+  } catch { /* not a URL */ }
+  return `${SITE}/admin/`;
+}
 function back(returnTo: string, params: Record<string, string>) {
-  const base = returnTo && /^https:\/\//.test(returnTo) ? returnTo : `${SITE}/admin/`;
+  const base = safeReturn(returnTo);
   const q = new URLSearchParams(params).toString();
   return new Response(null, { status: 302, headers: { Location: `${base.split("#")[0]}#social/accounts?${q}` } });
 }
@@ -128,14 +137,15 @@ async function tiktokFinish(db: SupabaseClient, code: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { db: { schema: "website" } });
+  const limit = await overLimit(db, [{ bucket: "oauth-ip-10m", key: clientIp(req), max: 20, seconds: 600 }]);
+  if (limit) return tooMany(cors, limit);
 
   // Step 1: the admin panel asks where to send the admin to sign in.
   if (req.method === "POST") {
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: who } = jwt ? await db.auth.getUser(jwt) : { data: null };
     if (!who?.user) return json(401, { error: "Please sign in again." });
-    const { data: me } = await db.from("profiles").select("role").eq("id", who.user.id).maybeSingle();
-    if (me?.role !== "admin") return json(403, { error: "Only admins can connect accounts." });
+    if ((await staffRole(req)) !== "admin") return json(403, { error: "Only admins can connect accounts." });
 
     const body = await req.json().catch(() => ({}));
     const platform = body.platform;
@@ -147,7 +157,7 @@ Deno.serve(async (req) => {
 
     const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
     await db.from("social_oauth_states").delete().lt("created_at", new Date(Date.now() - 3600_000).toISOString());
-    const ins = await db.from("social_oauth_states").insert({ state, platform, user_id: who.user.id, return_to: String(body.return_to || "") });
+    const ins = await db.from("social_oauth_states").insert({ state, platform, user_id: who.user.id, return_to: safeReturn(String(body.return_to || "")) });
     if (ins.error) return json(500, { error: ins.error.message });
 
     const url = platform === "linkedin"

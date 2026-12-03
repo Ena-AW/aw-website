@@ -13,24 +13,35 @@
 //                          application must pass the anti-bot check
 // Deploy with JWT verification off, because candidates are not signed in:
 //   supabase functions deploy website-apply --no-verify-jwt
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import {
+  cleanText, clientIp, corsFor, fileLooksLike, isEmail, looksLikeName, originAllowed, overLimit, serviceClient, tooMany,
+} from "../_shared/security.ts";
 
 const ATLEABLE_URL = Deno.env.get("ATLEABLE_APPLY_URL") ||
   "https://aw-ats-458449481561.europe-west1.run.app/api/website/applications";
 const MAX_CV = 10 * 1024 * 1024;
 const CV_TYPES = /\.(pdf|docx?)$/i;
+const MAX_ANSWERS = 20_000;     // characters of questionnaire answers (JSON)
 
-// Pages allowed to send applications (the live site, the GitHub Pages preview, local preview).
-const ORIGINS = [/^https:\/\/(www\.)?atleanworld\.com$/, /^https:\/\/ena-aw\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
-
-function corsFor(req: Request) {
-  const origin = req.headers.get("Origin") || "";
-  return {
-    "Access-Control-Allow-Origin": ORIGINS.some((re) => re.test(origin)) ? origin : "https://atleanworld.com",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    Vary: "Origin",
+// Screening answers arrive as JSON: keep only plain text values, trimmed and cut to size.
+function cleanAnswers(raw: string): string | null {
+  if (!raw) return "";
+  if (raw.length > MAX_ANSWERS) return null;
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return null; }
+  const walk = (v: unknown, depth: number): unknown => {
+    if (depth > 4) return null;
+    if (typeof v === "string") return cleanText(v, 2000, true);
+    if (typeof v === "number" || typeof v === "boolean" || v === null) return v;
+    if (Array.isArray(v)) return v.slice(0, 50).map((x) => walk(x, depth + 1));
+    if (typeof v === "object") {
+      const out: Record<string, unknown> = {};
+      for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 50)) out[cleanText(k, 200)] = walk(x, depth + 1);
+      return out;
+    }
+    return null;
   };
+  return JSON.stringify(walk(data, 0));
 }
 
 Deno.serve(async (req) => {
@@ -41,6 +52,20 @@ Deno.serve(async (req) => {
 
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "Use POST.");
+  const origin = req.headers.get("Origin");
+  if (origin && !originAllowed(origin)) return fail(403, "Applications are only accepted from atleanworld.com.");
+  if (Number(req.headers.get("content-length") || 0) > MAX_CV + 1024 * 1024) {
+    return fail(413, "Your CV is larger than 10 MB. Please send a smaller file.", "cv");
+  }
+
+  // ---- rate limits per visitor (IP address): a few applications a few minutes apart is plenty
+  const db = serviceClient();
+  const ip = clientIp(req);
+  const ipLimit = await overLimit(db, [
+    { bucket: "apply-ip-10m", key: ip, max: 5, seconds: 600 },
+    { bucket: "apply-ip-day", key: ip, max: 30, seconds: 86400 },
+  ]);
+  if (ipLimit) return tooMany(cors, ipLimit, "You have sent several applications in a short time. Please wait a few minutes and try again.");
 
   let form: FormData;
   try {
@@ -48,7 +73,7 @@ Deno.serve(async (req) => {
   } catch {
     return fail(400, "The form could not be read. Please try again.");
   }
-  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const text = (name: string, max = 500) => cleanText(form.get(name), max);
 
   // Bots fill in every field, people never see this one.
   if (text("website")) return reply(201, { created: true });
@@ -56,36 +81,47 @@ Deno.serve(async (req) => {
   // ---- basic checks (Atleable checks again and has the final say)
   const jobId = text("job_id");
   if (!/^\d+$/.test(jobId)) return fail(422, "This job can’t take applications here.", "job_id");
-  const name = text("name");
-  if (name.length < 2 || name.length > 120) return fail(422, "Please enter your full name.", "name");
-  const email = text("email");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return fail(422, "Please enter a valid email address.", "email");
+  const name = text("name", 200);
+  if (name.length < 2 || name.length > 120 || !looksLikeName(name)) return fail(422, "Please enter your full name (letters only).", "name");
+  const email = text("email", 300).toLowerCase();
+  if (!isEmail(email)) return fail(422, "Please enter a valid email address.", "email");
   const phone = text("phone").replace(/[\s().-]/g, "");
   if (!/^\+\d{6,16}$/.test(phone)) return fail(422, "Please enter your phone number with the country code.", "phone");
-  const linkedin = text("linkedin_url");
-  if (linkedin && !/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[^\s]+$/i.test(linkedin)) {
+  const linkedin = text("linkedin_url", 400);
+  if (linkedin && (linkedin.length > 300 || !/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[\p{L}\p{N}_%.-]+\/?(\?[^\s<>"']*)?$/iu.test(linkedin))) {
     return fail(422, "Use your LinkedIn profile link (linkedin.com/in/…) or leave it empty.", "linkedin_url");
   }
   const cv = form.get("cv");
   if (!(cv instanceof File) || cv.size === 0) return fail(422, "Please attach your CV.", "cv");
   if (!CV_TYPES.test(cv.name)) return fail(422, "Your CV must be a PDF or Word file (.pdf, .doc, .docx).", "cv");
   if (cv.size > MAX_CV) return fail(413, "Your CV is larger than 10 MB. Please send a smaller file.", "cv");
+  if (!(await fileLooksLike(cv, "cv"))) return fail(422, "This file doesn’t look like a PDF or Word document. Please attach your CV again.", "cv");
+  const cvName = cleanText(cv.name, 150).replace(/[\\/:*?"<>|]+/g, "_") || "cv.pdf";
+  const answers = cleanAnswers(String(form.get("answers") ?? ""));
+  if (answers === null) return fail(422, "Some answers could not be read. Please reload the page and try again.");
+  const consentAt = text("consent_at", 40);
+  if (consentAt && (isNaN(Date.parse(consentAt)) || Math.abs(Date.now() - Date.parse(consentAt)) > 86400_000)) {
+    return fail(422, "Please tick the box to agree to how we use your data.", "consent");
+  }
+
+  // ---- one candidate, one job: at most 3 tries a day (repeated clicks, bots using one address)
+  const emailLimit = await overLimit(db, [{ bucket: "apply-email-job", key: `${email}|${jobId}`, max: 3, seconds: 86400 }]);
+  if (emailLimit) return tooMany(cors, emailLimit, "We already have your application for this job. A recruiter will contact you soon.");
   if (text("consent") !== "true") return fail(422, "Please tick the box to agree to how we use your data.", "consent");
 
   // ---- anti-bot check (Cloudflare Turnstile), when its secret is set
   const turnstileSecret = Deno.env.get("TURNSTILE_SECRET");
   if (turnstileSecret) {
-    const token = text("cf-turnstile-response");
+    const token = text("cf-turnstile-response", 4096);
     if (!token) return fail(422, "Please complete the security check.", "captcha");
     const check = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
-      body: new URLSearchParams({ secret: turnstileSecret, response: token, remoteip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "" }),
+      body: new URLSearchParams({ secret: turnstileSecret, response: token.slice(0, 2048), remoteip: ip === "unknown" ? "" : ip }),
     }).then((r) => r.json()).catch(() => ({ success: false }));
     if (!check.success) return fail(422, "The security check failed. Please try again.", "captcha");
   }
 
   // ---- the job must be published on the website (so the form can't target other Atleable jobs)
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { db: { schema: "website" } });
   const { data: job } = await db.from("jobs").select("id").eq("atleable_id", jobId).eq("status", "published").maybeSingle();
   if (!job) return fail(409, "Sorry, this job is no longer open for applications.", "job_id");
 
@@ -102,12 +138,11 @@ Deno.serve(async (req) => {
   out.set("email", email);
   out.set("phone", phone);
   if (linkedin) out.set("linkedin_url", linkedin);
-  const answers = text("answers");
   if (answers) out.set("answers", answers);
   out.set("consent", "true");
-  out.set("consent_text", text("consent_text").slice(0, 2000));
-  out.set("consent_at", text("consent_at") || new Date().toISOString());
-  out.set("cv", cv, cv.name);
+  out.set("consent_text", text("consent_text", 2000));
+  out.set("consent_at", consentAt || new Date().toISOString());
+  out.set("cv", cv, cvName);
 
   const send = () => fetch(ATLEABLE_URL, { method: "POST", headers: { "X-Website-Key": key }, body: out });
   let res: Response;

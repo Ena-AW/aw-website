@@ -199,7 +199,14 @@
   }
 
   // ------------------------------------------------------------------ auth
-  // Sign-in is Google, with the same Atlean accounts as Atleable.
+  // Sign-in is Google, with the same Atlean accounts as Atleable, and only the
+  // domains in ALLOWED_DOMAINS. The database checks this too (website.admin_login
+  // and website.is_staff), limits new sign-ins per account and network, and
+  // locks an account for 30 minutes after too many.
+  var ALLOWED_DOMAINS = ['atleanworld.com'];
+  function domainAllowed(email) {
+    return ALLOWED_DOMAINS.indexOf(String(email || '').toLowerCase().split('@').pop()) !== -1;
+  }
   function showAuth(message) {
     $('#adm-app').hidden = true;
     $('#adm-auth').hidden = false;
@@ -208,12 +215,19 @@
     m.hidden = !message;
   }
   $('#adm-google').addEventListener('click', function () {
-    sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }).then(function (res) {
+    var google = $('#adm-google');
+    if (google.disabled) return;
+    google.disabled = true;
+    setTimeout(function () { google.disabled = false; }, 5000);   // no rapid repeat clicks
+    sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname, queryParams: { hd: ALLOWED_DOMAINS[0], prompt: 'select_account' } }
+    }).then(function (res) {
       if (res.error) showAuth(res.error.message);
     });
   });
   $('#adm-signout').addEventListener('click', function () {
-    sb.auth.signOut().then(function () { me = null; showAuth(); });
+    sb.rpc('admin_logout').then(function () { return sb.auth.signOut(); }).then(function () { me = null; showAuth(); });
   });
   // Google sends people back with ?error_description=… when sign-in is refused
   var back = new URLSearchParams(location.search + '&' + location.hash.replace(/^#/, ''));
@@ -229,7 +243,21 @@
         authError = null;
         return;
       }
-      return sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle().then(function (p) {
+      if (!domainAllowed(session.user.email)) {
+        sb.auth.signOut();
+        return showAuth('Only ' + ALLOWED_DOMAINS.map(function (d) { return '@' + d; }).join(' / ') + ' accounts can use the website admin.');
+      }
+      // The database approves this login session (or refuses it: wrong domain,
+      // not on the team, too many sign-ins). Without approval nothing loads.
+      return sb.rpc('admin_login').then(function (login) {
+        var ok = login.data && login.data.ok;
+        if (!ok) {
+          sb.auth.signOut();
+          return { refused: (login.data && login.data.error) || (login.error && login.error.message) || 'Sign-in was refused. Please try again.' };
+        }
+        return sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+      }).then(function (p) {
+        if (p.refused) return showAuth(p.refused);
         if (!p.data) {
           sb.auth.signOut();
           return showAuth('Your Atlean account does not have access to the website admin yet. Ask an admin to add you under Users.');
@@ -248,6 +276,18 @@
   }
   sb.auth.onAuthStateChange(function (event) {
     if (event === 'SIGNED_IN' && !me) setTimeout(start, 0);
+    // Keeps the session's approval alive while the panel is open (about hourly).
+    if (event === 'TOKEN_REFRESHED' && me) {
+      setTimeout(function () {
+        sb.rpc('admin_login').then(function (login) {
+          if (!(login.data && login.data.ok)) {
+            me = null;
+            sb.auth.signOut();
+            showAuth((login.data && login.data.error) || 'Please sign in again.');
+          }
+        });
+      }, 0);
+    }
   });
 
   // ------------------------------------------------------------------ router
@@ -872,8 +912,8 @@
       '<div class="adm-head"><h1>Users</h1></div>' +
       '<p class="adm-lead">People sign in with their Atlean account (the same login as Atleable). Add their email here to give them access. Editors manage jobs, articles and media; admins can also add and remove people.</p>' +
       '<form class="adm-invite" novalidate>' +
-        '<label class="adm-field"><span>Name</span><input name="full_name" placeholder="Maria Silva"></label>' +
-        '<label class="adm-field"><span>Atlean email *</span><input name="email" type="email" required placeholder="maria@atleanworld.com"></label>' +
+        '<label class="adm-field"><span>Name</span><input name="full_name" maxlength="120" placeholder="Maria Silva"></label>' +
+        '<label class="adm-field"><span>Atlean email *</span><input name="email" type="email" required maxlength="200" placeholder="maria@atleanworld.com"></label>' +
         '<label class="adm-field"><span>Role</span><select name="role"><option value="editor">Editor</option><option value="admin">Admin</option></select></label>' +
         '<button class="adm-btn" type="submit">Give access</button>' +
       '</form>' +
@@ -885,8 +925,12 @@
         if (res.error) { list.innerHTML = '<li class="adm-empty">' + esc(friendly(res.error)) + '</li>'; return; }
         list.innerHTML = res.data.map(function (u) {
           var self = u.id === me.id;
-          return '<li class="adm-row adm-row--static" data-id="' + u.id + '">' +
-            '<span class="adm-row__main"><strong>' + esc(u.full_name || u.email) + (self ? ' <small>(you)</small>' : '') + '</strong><span class="adm-row__meta">' + esc(u.email) + '</span></span>' +
+          var locked = u.locked_until && new Date(u.locked_until) > new Date();
+          var blocked = !domainAllowed(u.email);
+          var note = blocked ? ' · <em>can’t sign in: not an ' + esc(ALLOWED_DOMAINS.join(' / ')) + ' address</em>'
+            : locked ? ' · <em>locked after too many sign-ins until ' + esc(new Date(u.locked_until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) + '</em> <button type="button" class="adm-linkbtn" data-unlock>Unlock</button>' : '';
+          return '<li class="adm-row adm-row--static" data-id="' + esc(u.id) + '">' +
+            '<span class="adm-row__main"><strong>' + esc(u.full_name || u.email) + (self ? ' <small>(you)</small>' : '') + '</strong><span class="adm-row__meta">' + esc(u.email) + note + '</span></span>' +
             '<select class="adm-role" aria-label="Role"' + (self ? ' disabled' : '') + '>' + '<option value="editor"' + (u.role === 'editor' ? ' selected' : '') + '>Editor</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Admin</option></select>' +
             (self ? '<span></span>' : '<button type="button" class="adm-linkbtn adm-linkbtn--danger" data-remove>Remove</button>') +
             '</li>';
@@ -898,6 +942,7 @@
       e.preventDefault();
       var f = e.target, btn = $('button', f), email = f.email.value.trim();
       if (!email) { toast('Type their email address.', 'error'); return; }
+      if (!domainAllowed(email)) { toast('Only ' + ALLOWED_DOMAINS.map(function (d) { return '@' + d; }).join(' / ') + ' addresses can be given access.', 'error'); return; }
       btn.disabled = true;
       sb.rpc('grant_access', { p_email: email, p_role: f.role.value, p_name: f.full_name.value.trim() || null }).then(function (res) {
         btn.disabled = false;
@@ -916,6 +961,13 @@
       });
     });
     list.addEventListener('click', function (e) {
+      if (e.target.closest('[data-unlock]')) {
+        sb.from('profiles').update({ locked_until: null }).eq('id', e.target.closest('[data-id]').dataset.id).then(function (res) {
+          toast(res.error ? friendly(res.error) : 'Unlocked. They can sign in again.', res.error ? 'error' : 'ok');
+          draw();
+        });
+        return;
+      }
       if (!e.target.closest('[data-remove]')) return;
       var li = e.target.closest('[data-id]');
       var name = $('strong', li).textContent;

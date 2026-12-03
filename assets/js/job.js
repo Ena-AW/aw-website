@@ -124,15 +124,23 @@
     return code + digits;
   }
 
+  // Plain text: no invisible control or direction-override characters, single spaces.
+  // The website-apply Edge Function cleans and checks everything again.
+  function clean(v) {
+    return String(v == null ? '' : v).normalize('NFC')
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+      .replace(/[\x00-\x1F\x7F]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
   function check() {
     var first = null;
     function bad(field, text) { setError(field, text); if (!first) first = field; }
-    var name = form.elements.name.value.trim();
-    if (name.length < 2) bad('name', 'Please enter your full name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) bad('email', 'Please enter a valid email address.');
+    var name = clean(form.elements.name.value);
+    if (name.length < 2 || name.length > 120 || !/^[\p{L}\p{M}\p{N} .,'’&()\/-]+$/u.test(name) || !/\p{L}/u.test(name)) bad('name', 'Please enter your full name (letters only).');
+    if (!/^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i.test(clean(form.elements.email.value))) bad('email', 'Please enter a valid email address.');
     if (!/^\+\d{6,16}$/.test(phoneValue())) bad('phone', 'Please enter your phone number.');
     var li = form.elements.linkedin_url.value.trim();
-    if (li && !/linkedin\.com\/in\/\S+/i.test(li)) bad('linkedin_url', 'Use your LinkedIn profile link (linkedin.com/in/…) or leave it empty.');
+    if (li && (li.length > 300 || !/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[\p{L}\p{N}_%.-]+\/?(\?[^\s<>"']*)?$/iu.test(li))) bad('linkedin_url', 'Use your LinkedIn profile link (linkedin.com/in/…) or leave it empty.');
     var f = cvInput.files && cvInput.files[0];
     if (!f) bad('cv', 'Please attach your CV.');
     else if (!/\.(pdf|docx?)$/i.test(f.name)) bad('cv', 'Your CV must be a PDF or Word file (.pdf, .doc, .docx).');
@@ -160,8 +168,8 @@
     if (li && !/^https?:\/\//i.test(li)) li = 'https://' + li;
     var data = new FormData();
     data.set('job_id', form.elements.job_id.value);
-    data.set('name', form.elements.name.value.trim());
-    data.set('email', form.elements.email.value.trim());
+    data.set('name', clean(form.elements.name.value));
+    data.set('email', clean(form.elements.email.value).toLowerCase());
     data.set('phone', phoneValue());
     if (li) data.set('linkedin_url', li);
     data.set('cv', cvInput.files[0], cvInput.files[0].name);

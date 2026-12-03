@@ -122,3 +122,67 @@ Setup:
 1. Supabase → Edge Functions → Secrets: `META_SYSTEM_TOKEN` (the token), and `META_PAGE_ID` only if the token reaches more than one Page.
 2. Deploy with `supabase functions deploy social-publish --no-verify-jwt` and apply the migration. It creates the Vault secrets `project_url` and `social_cron_key` (the key pg_cron sends) if they are missing.
 3. Admin → Social media → Accounts → **Connect** on Facebook or Instagram (the first scheduled run also connects by itself).
+
+## Security
+
+### Forms (apply form and Employer Solutions form)
+
+Both forms are checked twice: in the browser (`assets/js/job.js`, `assets/js/employer.js`) for quick feedback, and again in their Edge Function, which has the final say.
+
+- **Apply form → `website-apply`**: names may only use letters and common punctuation; email, phone (with country code) and LinkedIn link must match their format; invisible and direction-override characters are removed; the CV must be a real PDF or Word file (its first bytes are checked, not only its name) under 10 MB; questionnaire answers must be JSON and are cut to size.
+- **Employer form → `website-contact`** (new): the same cleaning, a fixed list for "Hires per month", at most 2 links in the message, and values that would run as a formula in Google Sheets or Excel (starting with `=`, `+`, `-`, `@`) are kept as text. It then forwards the message to the same Google Apps Script as before.
+- Both have a hidden "leave empty" field for bots and Cloudflare Turnstile, and only accept browsers on atleanworld.com (and the GitHub Pages preview).
+
+**Finish the employer form setup** (the Apps Script address is public in the old code, so bots could still post to it directly):
+
+1. Supabase → Edge Functions → Secrets: add `CONTACT_FORWARD_KEY` with a long random value.
+2. In the Apps Script, at the top of `doPost(e)`, refuse anything without that key:
+
+   ```js
+   var data = JSON.parse(e.postData.contents);
+   var KEY = PropertiesService.getScriptProperties().getProperty('CONTACT_FORWARD_KEY');
+   if (!KEY || data.key !== KEY) {
+     return ContentService.createTextOutput('forbidden');
+   }
+   delete data.key;
+   // …the rest stays as it is. The website already checked the Turnstile token,
+   // so a Turnstile check in the script can be removed.
+   ```
+
+   and save the same value under Project Settings → Script Properties → `CONTACT_FORWARD_KEY`. Deploy a new version of the web app (same address).
+
+Until the key is set, `website-contact` passes the Turnstile token on to the Apps Script exactly as the form did before, so nothing breaks.
+
+### Rate limits
+
+Every Edge Function counts requests per visitor in `website.rate_limits` (hashed IP or email, never the raw address), through `website.rate_limit_hit()`. Shared code: `supabase/functions/_shared/security.ts`.
+
+| Function | Limit |
+| --- | --- |
+| `website-apply` | 5 per IP per 10 min, 30 per IP per day, 3 per email per job per day |
+| `website-contact` | 3 per IP per 10 min, 10 per IP per day, 3 per email per day |
+| `atleable-sync` | 30 per IP per 10 min; 10 wrong keys per IP per hour; 10 admin syncs per 10 min |
+| `website-rebuild` | 40 per IP per 10 min, team members only |
+| `social-publish` | cron 20 per 10 min; team 60 per 10 min; 20 refused calls per IP per hour |
+| `social-oauth` | 20 per IP per 10 min |
+
+Over the limit the function answers `429` with a `Retry-After` header and a friendly message.
+
+### Admin sign-in
+
+- Only `@atleanworld.com` Google accounts. The list is `website.allowed_login_domains()` in the database and `ALLOWED_DOMAINS` in `assets/js/admin.js`; change both to allow another domain.
+- After Google sign-in the panel calls `website.admin_login()`, which approves that login session for 12 hours (renewed while the panel is open). It refuses, and logs in `website.login_attempts`:
+  - accounts outside the allowed domains or not under Users;
+  - more than 5 new sign-ins for one account in 15 minutes (the account is then locked for 30 minutes; an admin can unlock it under Users);
+  - more than 20 sign-ins, or 5 refused ones, from one network in 15 minutes.
+- Row-level security uses `website.is_staff()`, which now also requires an approved, unexpired session, an allowed domain and no lock. So a Google login that skipped the panel's check still can't read or change anything, and the Edge Functions ask the database the same question (`website.staff_role()`).
+- Signing out ends the session's approval (`website.admin_logout()`).
+- Supabase also limits sign-ins for the whole project: Authentication → Rate Limits.
+
+### Content shown on the site
+
+`build.py` passes every job description and Atlean Talks article through `html_safe.py`, which keeps formatting only (paragraphs, headings, lists, links, images, YouTube/Vimeo videos) and removes scripts, event handlers, `javascript:` links, forms and other embeds. The admin panel escapes everything it shows.
+
+### AI and prompt injection
+
+No part of the website sends visitor input to an AI model. If one is added later (for example, summarising applications), treat the text from the forms and from CVs as data: keep it apart from the instructions, never let it choose tools or actions, and check the model's output before using it.

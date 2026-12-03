@@ -21,6 +21,7 @@ import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { decode, Image } from "https://deno.land/x/imagescript@1.3.0/mod.ts";
 import { LinkedInError, refreshLinkedIn, toLinkedIn } from "./linkedin.ts";
 import { refreshTikTok, TikTokError, tiktokStatus, toTikTok } from "./tiktok.ts";
+import { clientIp, overLimit, staffRole, tooMany } from "../_shared/security.ts";
 
 const GRAPH = "https://graph.facebook.com/v23.0";
 const RUPLOAD = "https://rupload.facebook.com/video-upload/v23.0";
@@ -470,13 +471,17 @@ Deno.serve(async (req) => {
     const { data: want } = await db.rpc("social_cron_key");
     if (sameKey(cronKey, String(want || ""))) role = "cron";
   } else {
-    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const { data: who } = jwt ? await db.auth.getUser(jwt) : { data: null };
-    if (who?.user) {
-      const { data: me } = await db.from("profiles").select("role").eq("id", who.user.id).maybeSingle();
-      if (me) role = me.role === "admin" ? "admin" : "staff";
-    }
+    // Website team members, through an approved admin session (website.staff_role()).
+    const r = await staffRole(req);
+    if (r) role = r === "admin" ? "admin" : "staff";
   }
+  // Rate limits: the cron runs every 5 minutes; people click a few buttons.
+  const limit = await overLimit(db, [
+    role === "cron"
+      ? { bucket: "social-cron-10m", key: "cron", max: 20, seconds: 600 }
+      : { bucket: role ? "social-staff-10m" : "social-fail-1h", key: clientIp(req), max: role ? 60 : 20, seconds: role ? 600 : 3600 },
+  ]);
+  if (limit) return tooMany(cors, limit);
   if (!role) return reply(401, { error: "Please sign in again." });
 
   try {
