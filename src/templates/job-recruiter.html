@@ -1,0 +1,254 @@
+<!-- nav: jobs -->
+<!DOCTYPE html>
+<html lang="en" data-root="{{root}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{job.title}} · {{job.place}} — Atlean World</title>
+<meta name="description" content="{{job.summary}}">
+<link rel="icon" href="{{root}}favicon.ico" sizes="any">
+<link rel="icon" href="{{root}}media/brand/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="{{root}}media/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="{{root}}assets/css/site.css">
+<link rel="stylesheet" href="{{root}}assets/css/job.css">
+<link rel="stylesheet" href="{{root}}assets/css/job-recruiter.css">
+<script src="{{root}}assets/js/site.js" defer></script>
+<script src="{{root}}assets/js/job.js" defer></script>
+<script src="{{root}}assets/js/job-recruiter.js" defer></script>
+<!-- Cloudflare Turnstile (anti-bot check for the apply form) -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+
+<!-- include:header -->
+
+<!-- The International Recruitment Consultant job, in its own layout (Ena,
+     4 Dec 2026): a film opens the page (the landscape cut on desktop, the
+     vertical cut on phones and tablets), then the role told in short, large
+     statements. build.py uses this template for every job titled
+     "International Recruitment Consultant", whatever its location. The words
+     below are written for this layout from the job's description; the full
+     description from Atleable is still on the page ("Full job description"). -->
+<main class="aw-jd aw-rc" id="content">
+
+  <!-- 1. OPENING: the role in one line, then the film -->
+  <header class="aw-rc-hero" id="top" aria-labelledby="aw-jd-title">
+    <div class="aw-wrap aw-rc-hero__text">
+      <p class="aw-rc-eyebrow">Remote · Freelance · International</p>
+      <h1 class="aw-rc-hero__title" id="aw-jd-title">{{job.short_title}}</h1>
+      <p class="aw-rc-hero__lead">Your business. Our structure. <span class="aw-rc-soft">No boundaries.</span></p>
+      <div class="aw-rc-hero__cta">
+        <a class="aw-btn aw-rc-btn--light" href="#apply">Apply now</a>
+        <a class="aw-rc-link" href="#do">See the role <span aria-hidden="true">›</span></a>
+      </div>
+    </div>
+
+    <div class="aw-rc-film" id="film" data-film>
+      <div class="aw-rc-film__frame" data-film-frame>
+        <video class="aw-rc-film__video" muted loop playsinline preload="metadata"
+               data-src-wide="{{root}}media/video/jobs/recruiter-desktop.mp4" data-poster-wide="{{root}}media/video/jobs/recruiter-desktop.jpg"
+               data-src-tall="{{root}}media/video/jobs/recruiter-vertical.mp4" data-poster-tall="{{root}}media/video/jobs/recruiter-vertical.jpg"
+               aria-label="Film: International Recruitment Consultant at Atlean World. Recruit from anywhere and get paid for every hire."></video>
+        <noscript><img class="aw-rc-film__poster" src="{{root}}media/video/jobs/recruiter-desktop.jpg" alt="Recruit from anywhere. Get paid for every hire."></noscript>
+        <div class="aw-rc-film__controls">
+          <button class="aw-rc-glass" type="button" data-film-play aria-label="Pause the film">
+            <svg class="aw-rc-i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+            <svg class="aw-rc-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>
+          </button>
+          <button class="aw-rc-glass" type="button" data-film-sound aria-label="Turn the sound on" aria-pressed="false">
+            <svg class="aw-rc-i-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <svg class="aw-rc-i-sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- section bar: sticks to the top while you read -->
+  <nav class="aw-bar" aria-label="On this page">
+    <div class="aw-bar__inner">
+      <p class="aw-bar__title">{{job.short_title}}</p>
+      <ul class="aw-bar__links" role="list">
+        <li><a class="aw-bar__link" href="#do">The role</a></li>
+        <li><a class="aw-bar__link" href="#earn">Pay</a></li>
+        <li><a class="aw-bar__link" href="#build">What you build</a></li>
+        <li><a class="aw-bar__link" href="#fit">You</a></li>
+        <li><a class="aw-bar__link" href="#details">Details</a></li>
+      </ul>
+      <a class="aw-btn aw-btn--solid aw-bar__apply" href="#apply"><span class="aw-bar__short">Apply</span><span class="aw-bar__long">Apply now</span></a>
+    </div>
+  </nav>
+
+  <!-- 2. THE IDEA: one statement that lights up as you read it -->
+  <section class="aw-rc-statement" aria-label="About the role">
+    <div class="aw-wrap">
+      <p class="aw-rc-statement__text" data-words>This is more than a traditional recruitment role. As an Atlean World freelancer you build your own recruitment business, your own network and your own reputation, with the vacancies, tools and support of an international recruitment company behind you.</p>
+    </div>
+  </section>
+
+  <!-- 3. WHAT YOU'LL DO: three steps -->
+  <section class="aw-rc-section" id="do" aria-labelledby="aw-rc-do-title">
+    <div class="aw-wrap">
+      <p class="aw-rc-eyebrow aw-rc-eyebrow--ink rv">What you’ll do</p>
+      <h2 class="aw-rc-h2 rv" id="aw-rc-do-title">Find the right <span class="aw-rc-accent">people.</span></h2>
+      <p class="aw-rc-lead rv">You source, interview and look after candidates for multilingual jobs across Europe in Customer Service, Call Centre, Sales and Marketing. You own your vacancies, your candidates and your results.</p>
+      <ol class="aw-rc-steps" role="list">
+        <li class="aw-rc-step rv">
+          <span class="aw-rc-step__n" aria-hidden="true">01</span>
+          <h3 class="aw-rc-step__title">Source</h3>
+          <p class="aw-rc-step__text">Find candidates on job boards, social media and through your own network. Spot new markets and new ways to reach people.</p>
+        </li>
+        <li class="aw-rc-step rv">
+          <span class="aw-rc-step__n" aria-hidden="true">02</span>
+          <h3 class="aw-rc-step__title">Interview</h3>
+          <p class="aw-rc-step__text">Pre-screen and interview candidates, then present your shortlist to the Atlean World recruitment team.</p>
+        </li>
+        <li class="aw-rc-step rv">
+          <span class="aw-rc-step__n" aria-hidden="true">03</span>
+          <h3 class="aw-rc-step__title">Build</h3>
+          <p class="aw-rc-step__text">Stay in touch with every candidate until they’re hired, and grow your own international candidate network.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. HOW YOU EARN: dark, four tiles -->
+  <section class="aw-rc-section aw-rc-dark" id="earn" aria-labelledby="aw-rc-earn-title">
+    <div class="aw-wrap">
+      <p class="aw-rc-eyebrow rv">How you earn</p>
+      <h2 class="aw-rc-h2 rv" id="aw-rc-earn-title">Commission per <span class="aw-rc-soft">placement.</span></h2>
+      <p class="aw-rc-lead rv">Set your own financial goals. The more people you place, the more you earn.</p>
+      <ul class="aw-rc-tiles" role="list">
+        <li class="aw-rc-tile aw-rc-tile--big rv">
+          <p class="aw-rc-tile__big">No income cap.</p>
+          <p class="aw-rc-tile__text">You’re paid a commission for every candidate placed, and there’s no traditional ceiling on what your results can earn.</p>
+        </li>
+        <li class="aw-rc-tile rv">
+          <p class="aw-rc-tile__title">A fixed monthly amount</p>
+          <p class="aw-rc-tile__text">Reach your goals and unlock a fixed amount every month on top of commission.</p>
+        </li>
+        <li class="aw-rc-tile rv">
+          <p class="aw-rc-tile__title">Bonuses and awards</p>
+          <p class="aw-rc-tile__text">Outstanding results are rewarded and recognised across the Atlean World network.</p>
+        </li>
+        <li class="aw-rc-tile rv">
+          <p class="aw-rc-tile__title">Work from anywhere</p>
+          <p class="aw-rc-tile__text">Fully remote. You organise your own agenda and decide when and how you work.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. WHAT YOU CAN BUILD: pick a topic, read about it -->
+  <section class="aw-rc-section" id="build" aria-labelledby="aw-rc-build-title">
+    <div class="aw-wrap">
+      <p class="aw-rc-eyebrow aw-rc-eyebrow--ink rv">What you can build with Atlean World</p>
+      <h2 class="aw-rc-h2 rv" id="aw-rc-build-title">You bring the ambition. <span class="aw-rc-accent">We bring the structure.</span></h2>
+      <div class="aw-rc-picker rv" data-picker>
+        <div class="aw-rc-seg" role="tablist" aria-label="What you can build">
+          <button class="aw-rc-seg__btn" type="button" role="tab" id="aw-rc-t1" aria-controls="aw-rc-p1" aria-selected="true">Your business</button>
+          <button class="aw-rc-seg__btn" type="button" role="tab" id="aw-rc-t2" aria-controls="aw-rc-p2" aria-selected="false" tabindex="-1">Your career</button>
+          <button class="aw-rc-seg__btn" type="button" role="tab" id="aw-rc-t3" aria-controls="aw-rc-p3" aria-selected="false" tabindex="-1">Your freedom</button>
+          <button class="aw-rc-seg__btn" type="button" role="tab" id="aw-rc-t4" aria-controls="aw-rc-p4" aria-selected="false" tabindex="-1">Your reputation</button>
+          <button class="aw-rc-seg__btn" type="button" role="tab" id="aw-rc-t5" aria-controls="aw-rc-p5" aria-selected="false" tabindex="-1">Your network</button>
+          <button class="aw-rc-seg__btn" type="button" role="tab" id="aw-rc-t6" aria-controls="aw-rc-p6" aria-selected="false" tabindex="-1">Your growth</button>
+        </div>
+        <div class="aw-rc-panels">
+          <div class="aw-rc-panel" role="tabpanel" id="aw-rc-p1" aria-labelledby="aw-rc-t1" tabindex="0">
+            <p class="aw-rc-panel__big">Your own recruitment business.</p>
+            <p class="aw-rc-panel__text">Build your own recruitment activity, candidate network and market expertise, using Atlean World’s vacancies, tools, processes and know-how. You bring the entrepreneurial mindset; we help you turn it into results.</p>
+          </div>
+          <div class="aw-rc-panel" role="tabpanel" id="aw-rc-p2" aria-labelledby="aw-rc-t2" tabindex="0" hidden>
+            <p class="aw-rc-panel__big">An international career.</p>
+            <p class="aw-rc-panel__text">Work on multilingual vacancies across Europe and gain experience in different markets, industries and cultures, without being limited by geography.</p>
+          </div>
+          <div class="aw-rc-panel" role="tabpanel" id="aw-rc-p3" aria-labelledby="aw-rc-t3" tabindex="0" hidden>
+            <p class="aw-rc-panel__big">Your time, your way.</p>
+            <p class="aw-rc-panel__text">Work remotely and organise your own agenda. You decide when and how you work, with an international recruitment structure behind you.</p>
+          </div>
+          <div class="aw-rc-panel" role="tabpanel" id="aw-rc-p4" aria-labelledby="aw-rc-t4" tabindex="0" hidden>
+            <p class="aw-rc-panel__big">Results that get noticed.</p>
+            <p class="aw-rc-panel__text">Consistent performance, market expertise and initiative open the door to recognition, awards and new opportunities in the Atlean World network. Top performers are recognised for their placements, growth and contribution.</p>
+          </div>
+          <div class="aw-rc-panel" role="tabpanel" id="aw-rc-p5" aria-labelledby="aw-rc-t5" tabindex="0" hidden>
+            <p class="aw-rc-panel__big">A multicultural network.</p>
+            <p class="aw-rc-panel__text">Join recruitment professionals from around the world. Exchange knowledge, discover new markets and build relationships that support your professional growth.</p>
+          </div>
+          <div class="aw-rc-panel" role="tabpanel" id="aw-rc-p6" aria-labelledby="aw-rc-t6" tabindex="0" hidden>
+            <p class="aw-rc-panel__big">Growth that follows your results.</p>
+            <p class="aw-rc-panel__text">Your development is driven by your ambition. As your expertise and performance grow, you unlock new opportunities, responsibilities and ways to expand your recruitment activity.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. YOU'LL FIT IF YOU… -->
+  <section class="aw-rc-section aw-rc-tintbg" id="fit" aria-labelledby="aw-rc-fit-title">
+    <div class="aw-wrap aw-rc-fit">
+      <div class="aw-rc-fit__head">
+        <p class="aw-rc-eyebrow aw-rc-eyebrow--ink rv">You’ll fit if you</p>
+        <h2 class="aw-rc-h2 rv" id="aw-rc-fit-title">See recruitment as more than <span class="aw-rc-accent">a job.</span></h2>
+        <p class="aw-rc-quote rv">Freedom comes with ownership. Flexibility comes with accountability.</p>
+      </div>
+      <ul class="aw-rc-checks" role="list">
+        <li class="rv">Speak fluent English and communicate really well</li>
+        <li class="rv">Are entrepreneurial, proactive and happy working on your own</li>
+        <li class="rv">Are ambitious and motivated by results</li>
+        <li class="rv">Own your work, your pipeline and your performance</li>
+        <li class="rv">Have experience in recruitment, sales or the BPO industry</li>
+        <li class="rv">Know your way around job boards, social media and digital recruitment tools</li>
+        <li class="rv">Enjoy an international, multicultural environment</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7. THE FACTS, then the full description from Atleable -->
+  <section class="aw-rc-section" id="details" aria-labelledby="aw-rc-details-title">
+    <div class="aw-wrap">
+      <h2 class="aw-rc-h2 aw-rc-h2--small rv" id="aw-rc-details-title">The details</h2>
+      <dl class="aw-rc-facts rv">
+        <div><dt>Where</dt><dd>Remote{{job.based_html}}</dd></div>
+        <div><dt>Type</dt><dd>Freelance</dd></div>
+        <div><dt>Language</dt><dd>{{job.language}}</dd></div>
+        <div><dt>Pay</dt><dd>Commission per placement, plus bonuses</dd></div>
+      </dl>
+      <details class="aw-rc-more rv">
+        <summary class="aw-rc-more__sum">Full job description <span class="aw-rc-more__icon" aria-hidden="true"></span></summary>
+        <div class="aw-rc-more__body aw-prose">
+{{job.full_html}}
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 8. APPLY: the CV goes straight to this job's pipeline in Atleable -->
+  <section class="aw-chapter aw-confirm" id="apply" aria-labelledby="aw-apply-title">
+    <div class="aw-wrap aw-chapter__grid">
+      <div class="aw-chapter__head">
+        <h2 class="aw-chapter__title" id="aw-apply-title">Make it happen.</h2>
+        <p class="aw-chapter__lead">Send us your CV and answer a few questions. A recruiter calls you back. It takes about five minutes.</p>
+        <p class="aw-confirm__fine">We use your details only to consider you for jobs. Read our <a href="{{root}}privacy-policy/">Privacy Policy</a>.</p>
+      </div>
+      <div class="aw-chapter__body">
+{{job.apply_html}}
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. CLOSING -->
+  <section class="aw-close" id="close" aria-labelledby="aw-close-title">
+    <img class="aw-close__mark" src="{{root}}media/brand/favicon.png" alt="" aria-hidden="true">
+    <div class="aw-wrap">
+      <h2 class="aw-close__title" id="aw-close-title">Your next job, without boundaries.</h2>
+      <p class="aw-close__text">Atlean World is an international HR SaaS consultant company that aims to promote multicultural environments as the new reality. We specialize in multilingual markets, making the candidate’s recruitment journey smoother and more enjoyable.</p>
+      <p class="aw-close__fine">Not the right job? <a class="aw-close__link" href="{{root}}open-jobs/">See all open jobs</a>, or follow @atleanworld to hear about new ones first.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- include:footer -->
+
+</body>
+</html>

@@ -591,6 +591,11 @@ def render_job(template, job):
         "chapters_html": chapters_html,
         "apply_html": render_apply(job),
         "credits_html": photo_credits(used_photos),
+        # used by showcase templates (job-recruiter.html)
+        "based_html": esc(f" · {', '.join(cities)}") if cities else "",
+        "language": esc(job.get("language") or "English"),
+        "short_title": esc(job["title"].split("|")[0].strip() or job["title"]),
+        "full_html": "\n".join(f'<h3>{esc(t)}</h3>\n{lazy_images(h)}' for t, h in chapters),
     }
 
     def field(m):
@@ -598,6 +603,13 @@ def render_job(template, job):
             sys.exit(f"job template: unknown field '{{{{job.{m.group(1)}}}}}'")
         return values[m.group(1)]
     return JOB_RE.sub(field, template)
+
+
+# Jobs with a layout of their own (title pattern -> template in src/templates/).
+# Every job whose title matches uses it, in any location.
+SHOWCASE_TEMPLATES = [
+    (r"\binternational recruitment consultant\b", "job-recruiter.html"),   # films + Apple-style page (Ena, 4 Dec 2026)
+]
 
 
 def job_seo(job):
@@ -766,11 +778,14 @@ def build():
     jobs = load_jobs()
     assign_photos(jobs)
     job_template = (SRC / "templates" / "job.html").read_text(encoding="utf-8")
+    showcases = [(re.compile(pattern, re.I), (SRC / "templates" / name).read_text(encoding="utf-8"))
+                 for pattern, name in SHOWCASE_TEMPLATES]
     for job in jobs:
         if not SLUG_RE.match(job["slug"] or ""):
             print(f"skipping job '{job['title']}': bad slug '{job['slug']}'")
             continue
-        sources.append((Path("jobs") / job["slug"] / "index.html", render_job(job_template, job), job_seo(job)))
+        template = next((t for rx, t in showcases if rx.search(job["title"] or "")), job_template)
+        sources.append((Path("jobs") / job["slug"] / "index.html", render_job(template, job), job_seo(job)))
 
     sitemap = []
     for rel, html, meta in sources:
