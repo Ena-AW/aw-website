@@ -61,7 +61,8 @@
     saveUrl();
 
     if (scroll) {
-      var top = input.closest('form').getBoundingClientRect().top + window.scrollY - 24;
+      var bar = document.querySelector('.site-header');
+      var top = input.closest('form').getBoundingClientRect().top + window.scrollY - 24 - (bar ? bar.offsetHeight : 0);
       if (window.awLenis) window.awLenis.scrollTo(top); else window.scrollTo({ top: top, behavior: 'smooth' });
     }
   }
