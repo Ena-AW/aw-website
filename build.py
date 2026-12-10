@@ -613,7 +613,7 @@ SHOWCASE_TEMPLATES = [
 
 
 def job_seo(job):
-    return {"type": "job", "job": job,
+    return {"type": "job", "job": job, "modified": (job.get("updated_at") or "")[:10] or None,
             "breadcrumbs": [("Home", ""), ("Open jobs", "open-jobs/"), (job["title"], f"jobs/{job['slug']}/")]}
 
 
@@ -829,6 +829,8 @@ def build():
     (OUT / ".nojekyll").touch()   # GitHub Pages: serve files as they are
     (OUT / "sitemap.xml").write_text(seo.sitemap_xml(sitemap), encoding="utf-8")
     (OUT / "robots.txt").write_text(seo.robots_txt(), encoding="utf-8")
+    # a plain summary for AI assistants (llmstxt.org), with the current jobs
+    (OUT / "llms.txt").write_text(seo.llms_txt([j for j in jobs if SLUG_RE.match(j["slug"] or "")], posts), encoding="utf-8")
 
     redirects = write_redirects()
     write_job_data(jobs)
