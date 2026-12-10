@@ -39,9 +39,9 @@ Every push to `main` builds the site and publishes it to GitHub Pages (`.github/
 `build.py` runs every page through `seo.py`, which adds before `</head>`:
 
 - a canonical link and Open Graph / X tags (title and description come from the page's own `<title>` and `<meta name="description">`; the share image is the article cover or `media/brand/og-default.jpg`),
-- structured data: Organization + WebSite on the home page, BlogPosting on every article, breadcrumbs everywhere else, and `seo.job_posting()` for the job pages (Google for Jobs).
+- structured data: the organization (EmploymentAgency) on every page, WebSite on the home page, BlogPosting on every article, breadcrumbs everywhere else, `seo.job_posting()` for the job pages (Google for Jobs, with pay read from the Salary field), and FAQPage for any page with `<details data-faq>` questions (the FAQ page, `src/pages/faq/`).
 
-It also writes `sitemap.xml` and `robots.txt` (which keeps `/admin/` out). A page with `<meta name="robots" content="noindex">` in its head is skipped and left out of the sitemap.
+It also writes `sitemap.xml`, `robots.txt` (which keeps `/admin/` out and names the AI search crawlers, `seo.AI_CRAWLERS`, as welcome) and `llms.txt`, a plain summary of Atlean World with the current jobs and articles for AI assistants. The company facts used there and in the structured data are `seo.DESCRIPTION`, `seo.DESTINATIONS` and `seo.ORGANIZATION`: keep them in step with the site. A page with `<meta name="robots" content="noindex">` in its head is skipped and left out of the sitemap.
 
 Two repository variables (Settings → Secrets and variables → Actions → Variables):
 

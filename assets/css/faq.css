@@ -1,0 +1,56 @@
+/* =========================================================================
+   ATLEAN WORLD · FAQ
+   Builds on legal.css (banner + topic title on the left). Each question opens
+   in place: a <details> with a + that turns into a −. Works without JS.
+   ========================================================================= */
+.aw-faqpage .aw-faq { max-width: 40rem; border-top: 1px solid var(--aw-pale); }
+@media (min-width: 62rem) {
+  .aw-faqpage .aw-clause__grid { align-items: start; }
+}
+.aw-faqpage .aw-faq__item { border-bottom: 1px solid var(--aw-pale); }
+
+.aw-faqpage .aw-faq__q {
+  position: relative; display: block; cursor: pointer; list-style: none;
+  padding: 1.15rem 2.75rem 1.15rem 0;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.35; letter-spacing: -0.012em; font-weight: 600; color: var(--aw-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.aw-faqpage .aw-faq__q::-webkit-details-marker { display: none; }
+.aw-faqpage .aw-faq__q::marker { content: ""; }
+/* the + / − on the right */
+.aw-faqpage .aw-faq__q::before,
+.aw-faqpage .aw-faq__q::after {
+  content: ""; position: absolute; right: 0.35rem; top: 50%;
+  width: 0.95rem; height: 2px; border-radius: 2px; background: var(--aw-mid);
+  transition: transform var(--aw-dur-fast) var(--aw-ease), background-color var(--aw-dur-fast) var(--aw-ease);
+}
+.aw-faqpage .aw-faq__q::after { transform: rotate(90deg); }
+.aw-faqpage .aw-faq__item[open] > .aw-faq__q::after { transform: rotate(0deg); }
+.aw-faqpage .aw-faq__q:hover::before, .aw-faqpage .aw-faq__q:hover::after,
+.aw-faqpage .aw-faq__item[open] > .aw-faq__q::before { background: var(--aw-ink); }
+.aw-faqpage .aw-faq__q:focus-visible { outline-offset: 2px; border-radius: 4px; }
+
+.aw-faqpage .aw-faq__a { padding: 0 2.75rem 1.4rem 0; }
+.aw-faqpage .aw-faq__a p {
+  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+  line-height: 1.6; letter-spacing: -0.003em; color: var(--aw-body);
+}
+.aw-faqpage .aw-faq__a p + p { margin-top: 0.9em; }
+@media (prefers-reduced-motion: no-preference) {
+  .aw-faqpage .aw-faq__item[open] > .aw-faq__a { animation: aw-rise 0.5s var(--aw-ease) both; }
+}
+@media (max-width: 43.6875rem) {
+  .aw-faqpage .aw-faq__a { padding-right: 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-faqpage .aw-faq__q::before, .aw-faqpage .aw-faq__q::after { transition: none; }
+}
+@media (forced-colors: active) {
+  .aw-faqpage .aw-faq__q::before, .aw-faqpage .aw-faq__q::after { background: CanvasText; }
+  .aw-faqpage .aw-faq, .aw-faqpage .aw-faq__item { border-color: CanvasText; }
+}
+/* printed: every answer shows */
+@media print {
+  .aw-faqpage .aw-faq__q::before, .aw-faqpage .aw-faq__q::after { display: none; }
+}
