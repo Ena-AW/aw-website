@@ -64,7 +64,6 @@
 .aw-legal :focus-visible { outline: 3px solid var(--aw-focus); outline-offset: 3px; }
 
 .aw-legal .aw-wrap { width: min(100% - 2 * var(--aw-gutter), var(--aw-max)); margin-inline: auto; }
-.aw-legal section { scroll-margin-top: var(--aw-header); }
 
 /* =========================================================================
    1. BANNER · mais baixo que nas outras páginas: aqui a leitura é o destino
