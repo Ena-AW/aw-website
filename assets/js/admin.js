@@ -7,7 +7,9 @@
 
   var CFG = window.AW_ADMIN || {};
   var ROOT = document.documentElement.getAttribute('data-root') || './';
-  var SITE = new URL(ROOT, location.href).href;          // public site root, for "View on site"
+  // public site root, for "View on site" and team photos: the page's own root on the
+  // public site, or data-site when the panel runs on its private host
+  var SITE = document.documentElement.getAttribute('data-site') || new URL(ROOT, location.href).href;
   var BUCKET = 'media';
   var FOLDERS = ['logos', 'images', 'videos', 'documents', 'blog', 'social'];
   var COUNTRIES = ['Portugal', 'Greece', 'Poland', 'Bulgaria', 'Cyprus'];

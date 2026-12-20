@@ -13,7 +13,7 @@
 // Deploy with JWT verification off (the providers' redirect carries no login):
 //   supabase functions deploy social-oauth --no-verify-jwt
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
-import { clientIp, originAllowed, overLimit, staffRole, tooMany } from "../_shared/security.ts";
+import { adminOriginAllowed, clientIp, overLimit, staffRole, tooMany } from "../_shared/security.ts";
 
 const LI_VERSION = Deno.env.get("LINKEDIN_VERSION") || "202606";
 const LI_SCOPES = "r_organization_social w_organization_social rw_organization_admin";
@@ -35,7 +35,7 @@ function selfUrl() {
 function safeReturn(returnTo: string) {
   try {
     const u = new URL(returnTo);
-    if (originAllowed(u.origin) && /\/admin\/?$/.test(u.pathname)) return u.origin + u.pathname;
+    if (adminOriginAllowed(u.origin) && /\/admin\/?$/.test(u.pathname)) return u.origin + u.pathname;
   } catch { /* not a URL */ }
   return `${SITE}/admin/`;
 }

@@ -119,6 +119,12 @@ export const SITE_ORIGINS = [/^https:\/\/(www\.)?atleanworld\.com$/, /^https:\/\
 export function originAllowed(origin: string): boolean {
   return SITE_ORIGINS.some((re) => re.test(origin));
 }
+// The admin panel's private host (Cloud Run behind Identity-Aware Proxy, in the
+// Atleable Google Cloud project), besides /admin/ on the addresses above.
+export const ADMIN_ORIGINS = [/^https:\/\/aw-admin-458449481561\.europe-west1\.run\.app$/];
+export function adminOriginAllowed(origin: string): boolean {
+  return originAllowed(origin) || ADMIN_ORIGINS.some((re) => re.test(origin));
+}
 export function corsFor(req: Request, extraHeaders = "") {
   const origin = req.headers.get("Origin") || "";
   return {
