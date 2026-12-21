@@ -29,6 +29,11 @@ at that address. Anything not listed is caught by the rules in 404.html.
 depth, so its {{root}} is the absolute site path from SITE_BASE ("/" by default;
 the Pages workflow sets "/aw-website/" for the preview).
 
+The admin panel (src/pages/admin/) is also written on its own to _admin/, a
+small container (admin-host/) that runs on Google Cloud Run behind Google's
+Identity-Aware Proxy, so only signed-in Atlean accounts can even open it. When
+ADMIN_URL is set (its address), the public /admin/ page only sends people there.
+
 Usage:  python build.py           build once
         python build.py --serve   build, then serve on http://localhost:8000
 """
@@ -52,6 +57,15 @@ OUT = ROOT / "_site"
 STATIC_DIRS = ["assets", "data", "media", "wp-content"]   # wp-content: old WordPress image addresses
 _base = (os.environ.get("SITE_BASE") or "").strip("/")
 SITE_BASE = f"/{_base}/" if _base else "/"   # where the site lives on its host
+ADMIN_OUT = ROOT / "_admin"
+# The gated admin's address (e.g. https://aw-admin-….europe-west1.run.app/admin/).
+# Unset: the admin panel is served on the public site at /admin/, as before.
+ADMIN_URL = (os.environ.get("ADMIN_URL") or "").strip()
+# What the admin page loads from its own host; everything else comes from the public site.
+ADMIN_FILES = ["assets/css/admin.css", "assets/js/admin-config.js", "assets/js/admin.js",
+               "assets/js/admin-story.js", "assets/js/admin-social.js", "assets/vendor/quill",
+               "assets/vendor/supabase", "media/brand/Atlean-world-logo.png",
+               "media/brand/favicon-32.png", "media/brand/favicon.png", "static/favicon.ico"]
 
 NAV_RE = re.compile(r"\A\s*<!--\s*nav:\s*([\w-]+)\s*-->\s*\n?")
 INCLUDE_RE = re.compile(r"<!--\s*include:([\w-]+)\s*-->")
@@ -735,6 +749,40 @@ REDIRECT_PAGE = """<!DOCTYPE html>
 """
 
 
+ADMIN_MOVED_PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin — Atlean World</title>
+<meta http-equiv="refresh" content="0; url={href}">
+<script>location.replace({href_js} + location.hash);</script>
+</head>
+<body><p>The admin panel has moved to <a href="{href}">a private address</a>.</p></body>
+</html>
+"""
+
+
+def build_admin(html):
+    """The admin panel on its own, for the private host: _admin/site/ holds the
+    page (at /admin/, so its links work as on the public site) and the few files it
+    loads; admin-host/ adds the web server and its Dockerfile."""
+    if ADMIN_OUT.exists():
+        shutil.rmtree(ADMIN_OUT)
+    site = ADMIN_OUT / "site"
+    (site / "admin").mkdir(parents=True)
+    (site / "admin" / "index.html").write_text(html, encoding="utf-8")
+    for rel in ADMIN_FILES:
+        src = ROOT / rel
+        dest = site / (rel[len("static/"):] if rel.startswith("static/") else rel)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dest)
+        else:
+            shutil.copy2(src, dest)
+    shutil.copytree(ROOT / "admin-host", ADMIN_OUT, dirs_exist_ok=True)
+
+
 def write_redirects():
     """One small page per old WordPress address in data/redirects.json."""
     path = ROOT / "data" / "redirects.json"
@@ -814,7 +862,12 @@ def build():
         if not seo.is_noindex(html):
             html = seo.add_head_tags(html, path, meta)
             sitemap.append((path, (meta or {}).get("modified") or (meta or {}).get("published")))
-        html = html.replace("{{root}}", root).replace("{{functions_url}}", functions_url())
+        if rel == Path("admin/index.html"):
+            # the private copy fetches team photos and links to pages on the public site
+            build_admin(html.replace("{{root}}", root).replace("{{site}}", seo.SITE_URL + "/"))
+            if ADMIN_URL:
+                html = ADMIN_MOVED_PAGE.format(href=esc(ADMIN_URL), href_js=json.dumps(ADMIN_URL))
+        html = html.replace("{{root}}", root).replace("{{site}}", "").replace("{{functions_url}}", functions_url())
 
         dest = OUT / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -823,6 +876,11 @@ def build():
     for name in STATIC_DIRS:
         if (ROOT / name).is_dir():
             shutil.copytree(ROOT / name, OUT / name)
+    if ADMIN_URL:   # the panel's code lives only on the private host now
+        for rel in ADMIN_FILES:
+            if rel.startswith("assets/"):
+                target = OUT / rel
+                shutil.rmtree(target) if target.is_dir() else target.unlink(missing_ok=True)
     # static/ holds files that must sit at the site root (favicon.ico, robots.txt, ...)
     if (ROOT / "static").is_dir():
         shutil.copytree(ROOT / "static", OUT, dirs_exist_ok=True)

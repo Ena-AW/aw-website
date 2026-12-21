@@ -179,6 +179,17 @@ Over the limit the function answers `429` with a `Retry-After` header and a frie
 - Signing out ends the session's approval (`website.admin_logout()`).
 - Supabase also limits sign-ins for the whole project: Authentication → Rate Limits.
 
+### Private admin address (Identity-Aware Proxy)
+
+Like most companies' internal tools, the admin panel can sit behind an identity gate, so people outside Atlean never even receive the page or its code. It runs as the Cloud Run service `aw-admin` in Atleable's Google Cloud project, with Google's Identity-Aware Proxy in front: Google asks for an `@atleanworld.com` or `@atlean.ai` account before anything loads. The panel's own sign-in, the checks above and row-level security all stay as they are behind it.
+
+- `build.py` writes the panel on its own to `_admin/` (its files plus `admin-host/`: an nginx server that adds no-framing, script and other security headers).
+- `.github/workflows/admin.yml` builds that container and deploys it on every push to `main`, signing in to Google Cloud without a stored key (Workload Identity Federation).
+- One-time setup: run `tools/setup-admin-gate.sh` in Google Cloud Shell with Atleable's project selected, add the three `GCP_…` repository variables it prints, and add `https://aw-admin-458449481561.europe-west1.run.app/admin/` to Supabase → Authentication → URL Configuration → Redirect URLs. Redeploy `social-oauth` so LinkedIn/TikTok connections return to the new address.
+- Once the panel works there, set the repository variable `ADMIN_URL` to that address: `atleanworld.com/admin/` then only forwards to it, and the panel's scripts leave the public site. To undo, delete `ADMIN_URL` and rerun the Pages workflow.
+- Who may pass the gate: Cloud Run → `aw-admin` → Security, or `gcloud iap web add-iam-policy-binding … --member user:name@atleanworld.com`. The panel's Users tab still decides who has website access.
+- Also turn on mandatory 2-Step Verification for all accounts in Google Workspace Admin → Security → 2-Step Verification.
+
 ### Content shown on the site
 
 `build.py` passes every job description and Atlean Talks article through `html_safe.py`, which keeps formatting only (paragraphs, headings, lists, links, images, YouTube/Vimeo videos) and removes scripts, event handlers, `javascript:` links, forms and other embeds. The admin panel escapes everything it shows.

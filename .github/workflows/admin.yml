@@ -1,0 +1,58 @@
+name: Deploy the private admin panel
+
+# Builds the admin panel on its own (python build.py writes _admin/) and deploys
+# it to Google Cloud Run as the service "aw-admin", with Identity-Aware Proxy in
+# front: only Atlean Google accounts can open it. Runs on every push to main.
+#
+# One-time setup: run tools/setup-admin-gate.sh in Google Cloud Shell (Atleable's
+# project), then add the repository variables it prints, under Settings >
+# Secrets and variables > Actions > Variables:
+#   GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT
+# Until they exist this workflow does nothing.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # signs in to Google Cloud without a stored key
+
+concurrency:
+  group: admin
+  cancel-in-progress: true
+
+env:
+  REGION: europe-west1
+  SERVICE: aw-admin
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python build.py
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and push the image
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/aw-admin/aw-admin:${GITHUB_SHA}"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" _admin
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Deploy behind Identity-Aware Proxy
+        run: |
+          gcloud run deploy "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" --region "$REGION" \
+            --image "$IMAGE" --no-allow-unauthenticated --iap \
+            --max-instances 2 --quiet

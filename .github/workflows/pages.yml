@@ -38,6 +38,9 @@ jobs:
           # The folder the site is served from ("/aw-website" on the Pages preview, empty
           # on a custom domain), so the 404 page's links work at any address.
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
+          # The private admin panel's address (see admin.yml). Once set, /admin/ on the
+          # public site only sends people there, and the panel's code leaves the public site.
+          ADMIN_URL: ${{ vars.ADMIN_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
