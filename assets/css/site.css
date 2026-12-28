@@ -19,6 +19,12 @@
   --site-gutter: clamp(1.25rem, 4.5vw, 3.5rem);
   --site-font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --site-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* every button on the site: a rectangle with rounded corners and a subtle 1px border */
+  --aw-btn-radius: 0.625rem;
+  --aw-btn-edge: var(--aw-pale);                 /* on white or light buttons */
+  --aw-btn-edge-dark: rgba(255, 255, 255, 0.2);  /* on navy buttons */
+  --aw-btn-edge-glass: rgba(255, 255, 255, 0.35);/* on glass buttons over photos and video */
 }
 @media (max-width: 61.9375rem) {
   :root { --site-header: 68px; }
@@ -44,7 +50,7 @@ img { max-width: 100%; height: auto; }
 }
 .site-skip {
   position: absolute; left: 1rem; top: -4rem; z-index: 100;
-  padding: 0.75rem 1.25rem; border-radius: 999px;
+  padding: 0.75rem 1.25rem; border: 1px solid var(--aw-btn-edge-dark); border-radius: var(--aw-btn-radius);
   background: var(--aw-navy); color: #fff; font-weight: 600; text-decoration: none;
 }
 .site-skip:focus { top: 1rem; }
@@ -96,8 +102,8 @@ img { max-width: 100%; height: auto; }
 
   .site-menu-btn {
     display: grid; place-items: center; align-self: center;
-    width: 2.75rem; height: 2.75rem; margin: 0 -0.5rem 0 0; padding: 0;
-    border: 0; border-radius: 50%; background: transparent; color: var(--aw-navy);
+    width: 2.75rem; height: 2.75rem; margin: 0; padding: 0;
+    border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius); background: #fff; color: var(--aw-navy);
     cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     transition: background-color 0.3s var(--site-ease), transform 0.1s ease-out;
   }
@@ -183,7 +189,7 @@ img { max-width: 100%; height: auto; }
 .site-footer__social { display: flex; gap: 0.5rem; }
 .site-footer__social li + li { margin-top: 0; }
 .site-footer__social a {
-  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--aw-btn-radius);
   color: var(--aw-ink); background: #fff; border: 1px solid var(--aw-pale);
   transition: background-color 0.3s var(--site-ease), color 0.3s var(--site-ease), transform 0.1s ease-out;
 }
