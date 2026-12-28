@@ -247,7 +247,7 @@
       }
       if (!domainAllowed(session.user.email)) {
         sb.auth.signOut();
-        return showAuth('Only ' + ALLOWED_DOMAINS.map(function (d) { return '@' + d; }).join(' / ') + ' accounts can use the website admin.');
+        return showAuth('This account can’t sign in here.');
       }
       // The database approves this login session (or refuses it: wrong domain,
       // not on the team, too many sign-ins). Without approval nothing loads.

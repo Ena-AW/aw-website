@@ -344,13 +344,14 @@ AI_CRAWLERS = [
 ]
 
 
-def robots_txt():
+def robots_txt(hide_admin=False):
+    """hide_admin: the admin lives on its private host, so robots.txt doesn't mention /admin/."""
     lines = ["# atleanworld.com"]
     if INDEXING:
-        lines += ["User-agent: *", "Disallow: /admin/", "Allow: /", "",
+        lines += ["User-agent: *"] + ([] if hide_admin else ["Disallow: /admin/"]) + ["Allow: /", "",
                   "# AI search and assistants: welcome. A summary of the site is at /llms.txt"]
         lines += [f"User-agent: {name}" for name in AI_CRAWLERS]
-        lines += ["Disallow: /admin/", "Allow: /"]
+        lines += ([] if hide_admin else ["Disallow: /admin/"]) + ["Allow: /"]
     else:
         lines += ["User-agent: *", "# Preview build: SITE_INDEXING is not \"on\", so nothing is indexed yet.", "Disallow: /"]
     lines += ["", f"Sitemap: {SITE_URL}/sitemap.xml", ""]

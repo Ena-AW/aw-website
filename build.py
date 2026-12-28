@@ -32,7 +32,7 @@ the Pages workflow sets "/aw-website/" for the preview).
 The admin panel (src/pages/admin/) is also written on its own to _admin/, a
 small container (admin-host/) that runs on Google Cloud Run behind Google's
 Identity-Aware Proxy, so only signed-in Atlean accounts can even open it. When
-ADMIN_URL is set (its address), the public /admin/ page only sends people there.
+ADMIN_URL is set (its address), the public site has no /admin/ page at all.
 
 Usage:  python build.py           build once
         python build.py --serve   build, then serve on http://localhost:8000
@@ -749,20 +749,6 @@ REDIRECT_PAGE = """<!DOCTYPE html>
 """
 
 
-ADMIN_MOVED_PAGE = """<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="robots" content="noindex, nofollow">
-<title>Admin — Atlean World</title>
-<meta http-equiv="refresh" content="0; url={href}">
-<script>location.replace({href_js} + location.hash);</script>
-</head>
-<body><p>The admin panel has moved to <a href="{href}">a private address</a>.</p></body>
-</html>
-"""
-
-
 def build_admin(html):
     """The admin panel on its own, for the private host: _admin/site/ holds the
     page (at /admin/, so its links work as on the public site) and the few files it
@@ -865,8 +851,8 @@ def build():
         if rel == Path("admin/index.html"):
             # the private copy fetches team photos and links to pages on the public site
             build_admin(html.replace("{{root}}", root).replace("{{site}}", seo.SITE_URL + "/"))
-            if ADMIN_URL:
-                html = ADMIN_MOVED_PAGE.format(href=esc(ADMIN_URL), href_js=json.dumps(ADMIN_URL))
+            if ADMIN_URL:   # gone from the public site: /admin/ shows the normal "page not found"
+                continue
         html = html.replace("{{root}}", root).replace("{{site}}", "").replace("{{functions_url}}", functions_url())
 
         dest = OUT / rel
@@ -886,7 +872,7 @@ def build():
         shutil.copytree(ROOT / "static", OUT, dirs_exist_ok=True)
     (OUT / ".nojekyll").touch()   # GitHub Pages: serve files as they are
     (OUT / "sitemap.xml").write_text(seo.sitemap_xml(sitemap), encoding="utf-8")
-    (OUT / "robots.txt").write_text(seo.robots_txt(), encoding="utf-8")
+    (OUT / "robots.txt").write_text(seo.robots_txt(hide_admin=bool(ADMIN_URL)), encoding="utf-8")
     # a plain summary for AI assistants (llmstxt.org), with the current jobs
     (OUT / "llms.txt").write_text(seo.llms_txt([j for j in jobs if SLUG_RE.match(j["slug"] or "")], posts), encoding="utf-8")
 
