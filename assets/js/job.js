@@ -148,10 +148,13 @@
     if (name) setError(name, '');
   });
 
+  var KEEP_ZERO = ['+39', '+378', '+225', '+229', '+226', '+227', '+241', '+242', '+247', '+992'];
   function phoneValue() {
     var code = form.elements.phone_code.value;
     var digits = form.elements.phone_number.value.replace(/[^\d]/g, '');
-    if (code !== '+39') digits = digits.replace(/^0+/, '');   // drop the national 0 (Italy keeps it)
+    // drop the national 0, except where the 0 is part of the number itself
+    // (Italy, Vatican, San Marino, Côte d'Ivoire, Benin, Burkina Faso, Niger, Gabon, Congo, Ascension, Tajikistan)
+    if (KEEP_ZERO.indexOf(code) < 0) digits = digits.replace(/^0+/, '');
     var typed = form.elements.phone_number.value.trim();
     // someone typing "0044 ..." in the number field means it
     if (/^00/.test(typed)) return '+' + typed.replace(/^00/, '').replace(/[^\d]/g, '');
