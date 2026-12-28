@@ -54,5 +54,6 @@ jobs:
       - name: Deploy behind Identity-Aware Proxy
         run: |
           gcloud run deploy "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" --region "$REGION" \
-            --image "$IMAGE" --no-allow-unauthenticated --iap \
+            --image "$IMAGE" --service-account "aw-admin-runtime@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
+            --no-allow-unauthenticated --iap \
             --max-instances 2 --quiet
