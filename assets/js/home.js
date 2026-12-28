@@ -59,8 +59,9 @@
     }
     function failed() { hero.classList.add('is-video-failed'); }
     video.addEventListener('error', failed);
-    var source = video.querySelector('source');
-    if (source) source.addEventListener('error', failed);
+    // phones and portrait tablets get the vertical film; the last <source> errors only when none could play
+    var sources = video.querySelectorAll('source');
+    if (sources.length) sources[sources.length - 1].addEventListener('error', failed);
 
     sync();
   })();

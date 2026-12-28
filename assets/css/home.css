@@ -183,6 +183,10 @@ html:has(.aw-home) { scroll-padding-top: 0; }
   }
   .aw-home .aw-hero__title { padding-right: 3.25rem; font-size: clamp(2.4rem, 0.8rem + 6.4vw, 4.5rem); }   /* espaço para o botão de pausa */
 }
+/* ecrãs muito pequenos (320px): o título fica em 3 linhas, acima das palavras do vídeo vertical, que ocupam a faixa central */
+@media (max-width: 22rem) {
+  .aw-home .aw-hero__title { font-size: 2.05rem; }
+}
 
 /* botão em cima, "Meet Atlean World" centrado por baixo (no telemóvel o par fica ao centro do ecrã) */
 .aw-home .aw-hero__actions { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 1.1rem; }
