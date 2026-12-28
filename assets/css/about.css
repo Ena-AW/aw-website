@@ -74,7 +74,7 @@
 /* ---- botão ---- */
 .aw-about .aw-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 3rem; margin: 0; padding: 0.8em 1.6em; border: 0; border-radius: 999px;
+  min-height: 3rem; margin: 0; padding: 0.8em 1.6em; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius);
   font: inherit; font-size: 1.0625rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: var(--aw-navy); background: #fff; white-space: nowrap;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;

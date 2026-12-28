@@ -63,7 +63,7 @@
    with a chevron. A filter in use turns navy and bold.
    ========================================================================= */
 .aw-jlist { padding: clamp(1.5rem, 3vw, 2.5rem) 0 clamp(5rem, 9vw, 9rem); }
-.aw-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 2rem; }
+.aw-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; }
 
 .aw-filter { position: relative; display: block; }
 .aw-filter--search {
@@ -87,14 +87,16 @@
 .aw-dd { position: relative; }
 .aw-dd__btn {
   display: inline-flex; align-items: center; gap: 0.45rem;
-  height: 3rem; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  height: 2.75rem; margin: 0.25rem 0; padding: 0 0.85rem; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius);
+  background: #fff; cursor: pointer;
   font: inherit; font-size: 1rem; font-weight: 500; color: var(--aw-body); white-space: nowrap;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: color var(--aw-dur) var(--aw-ease), transform 0.1s ease-out;
 }
-.aw-dd__btn:hover, .aw-dd.is-open .aw-dd__btn { color: var(--aw-ink); }
+.aw-dd__btn:hover, .aw-dd.is-open .aw-dd__btn { color: var(--aw-ink); background: var(--aw-tint); }
+.aw-dd.is-set .aw-dd__btn { border-color: var(--aw-mid); }
 .aw-dd__btn:active { transform: scale(0.97); }
-.aw-dd__btn:focus-visible { outline: 3px solid var(--aw-navy); outline-offset: 2px; border-radius: 4px; }
+.aw-dd__btn:focus-visible { outline: 3px solid var(--aw-navy); outline-offset: 2px; }
 .aw-dd.is-set .aw-dd__btn { font-weight: 650; color: var(--aw-ink); }
 .aw-dd__badge {
   display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.35rem; padding: 0 0.4rem;
@@ -155,15 +157,15 @@
   margin-top: 0.3rem; padding: 0.35rem 0.35rem 0.1rem 0.75rem; border-top: 1px solid var(--aw-pale);
 }
 .aw-dd__reset, .aw-dd__done {
-  margin: 0; padding: 0.55rem 0.4rem; border: 0; background: none; cursor: pointer;
+  margin: 0; padding: 0.5rem 1rem; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius); background: #fff; cursor: pointer;
   font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--aw-ink);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.aw-dd__reset { padding-left: 0; font-weight: 500; color: var(--aw-muted); }
+.aw-dd__reset { font-weight: 500; color: var(--aw-muted); }
 .aw-dd__reset:disabled { opacity: 0.4; cursor: default; }
-.aw-dd__done { padding: 0.55rem 1rem; border-radius: 999px; background: var(--aw-navy); color: #fff; transition: transform 0.1s ease-out; }
+.aw-dd__done { border-color: var(--aw-btn-edge-dark); background: var(--aw-navy); color: #fff; transition: transform 0.1s ease-out; }
 .aw-dd__done:active { transform: scale(0.96); }
-.aw-dd__reset:focus-visible, .aw-dd__done:focus-visible { outline: 3px solid var(--aw-navy); outline-offset: 2px; border-radius: 999px; }
+.aw-dd__reset:focus-visible, .aw-dd__done:focus-visible { outline: 3px solid var(--aw-navy); outline-offset: 2px; }
 
 .aw-jbar {
   display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
@@ -171,9 +173,9 @@
 }
 .aw-jcount { margin: 0; font-size: 0.9375rem; color: var(--aw-muted); }
 .aw-jclear {
-  margin: 0; padding: 0.5rem 0; border: 0; background: none; cursor: pointer;
+  margin: 0; padding: 0.5rem 1rem; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius); background: #fff; cursor: pointer;
   font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--aw-ink);
-  text-decoration: underline; text-decoration-thickness: 0.07em; text-underline-offset: 0.25em;
+  transition: background-color var(--aw-dur) var(--aw-ease), transform 0.1s ease-out;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 
