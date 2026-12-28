@@ -771,6 +771,33 @@ body:has(.aw-jd) { margin: 0; }
 .aw-jd .aw-ainput:hover { border-color: var(--aw-navy); }
 .aw-jd .aw-ainput:focus { outline: none; background-color: #fff; border-color: var(--aw-navy); box-shadow: 0 0 0 3px rgba(25, 51, 96, 0.28); }
 .aw-jd .aw-ainput[aria-invalid="true"] { border-color: var(--aw-error); }
+/* floating labels: the label sits inside the box like a placeholder and moves
+   up, smaller, once the field has focus or a value. The label comes after its
+   field in the HTML so plain sibling selectors can follow the field's state. */
+.aw-jd .aw-float { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.aw-jd .aw-float > .aw-ainput { padding-top: 1.45rem; padding-bottom: 0.35rem; }
+.aw-jd .aw-float > .aw-alabel {
+  position: absolute; z-index: 1; top: 0; left: 1rem; right: 1rem; margin: 0;
+  height: 3.25rem; display: flex; align-items: center;
+  font-weight: 500; color: var(--aw-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none; transform-origin: left center;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+.aw-jd .aw-float > .aw-ainput:focus + .aw-alabel,
+.aw-jd .aw-float > .aw-ainput:not(:placeholder-shown) + .aw-alabel,
+.aw-jd .aw-float--fixed > .aw-alabel {
+  transform: translateY(-0.72rem) scale(0.8); font-weight: 600; color: var(--aw-navy);
+  right: auto; max-width: calc((100% - 2rem) / 0.8);
+}
+/* autofilled fields: own rules, so a browser that doesn't know one selector keeps the others */
+.aw-jd .aw-float > .aw-ainput:-webkit-autofill + .aw-alabel { transform: translateY(-0.72rem) scale(0.8); font-weight: 600; color: var(--aw-navy); }
+.aw-jd .aw-float > .aw-ainput:autofill + .aw-alabel { transform: translateY(-0.72rem) scale(0.8); font-weight: 600; color: var(--aw-navy); }
+.aw-jd .aw-float > .aw-ainput::placeholder { color: transparent; transition: color 0.18s ease; }
+.aw-jd .aw-float > .aw-ainput:focus::placeholder { color: var(--aw-muted); }
+.aw-jd .aw-float > .aw-ainput[aria-invalid="true"] + .aw-alabel { color: var(--aw-error); }
+.aw-jd .aw-aphone .aw-float { display: block; }
+@media (prefers-reduced-motion: reduce) { .aw-jd .aw-float > .aw-alabel { transition: none; } }
+
 .aw-jd .aw-aphone { display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); gap: 0.5rem; }
 .aw-jd .aw-aphone__code {
   padding-right: 2rem; cursor: pointer;
@@ -825,7 +852,9 @@ body:has(.aw-jd) { margin: 0; }
 .aw-jd .aw-aerr { margin: 0.4rem 0 0; font-size: 0.9rem; font-weight: 600; line-height: 1.35; color: var(--aw-error); }
 .aw-jd .aw-aerr:empty { display: none; }
 .aw-jd .aw-ahp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.aw-jd .aw-jd .aw-aform .cf-turnstile { min-height: 65px; max-width: 100%; }
+/* Turnstile runs hidden (appearance: interaction-only); it takes room only when Cloudflare asks for a click */
+.aw-jd .aw-abot { max-width: 100%; }
+.aw-jd .aw-abot.is-asking { margin-top: 0.75rem; }
 .aw-jd .aw-asubmit { justify-self: start; min-width: 14rem; cursor: pointer; font-family: inherit; }
 .aw-jd .aw-asubmit:disabled { opacity: 0.6; cursor: progress; }
 @media (max-width: 39.9375rem) { .aw-jd .aw-asubmit { justify-self: stretch; } }

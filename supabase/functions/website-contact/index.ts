@@ -15,7 +15,7 @@
 // Deploy with JWT verification off, because visitors are not signed in:
 //   supabase functions deploy website-contact --no-verify-jwt
 import {
-  cleanText, clientIp, corsFor, isEmail, looksLikeName, originAllowed, overLimit, serviceClient, sheetSafe, tooMany,
+  cleanText, clientIp, corsFor, isEmail, looksLikeName, originAllowed, overLimit, serviceClient, sheetSafe, tooMany, turnstileOk,
 } from "../_shared/security.ts";
 
 const FORWARD_URL = Deno.env.get("CONTACT_FORWARD_URL") ||
@@ -83,11 +83,7 @@ Deno.serve(async (req) => {
   const forwardKey = Deno.env.get("CONTACT_FORWARD_KEY") || "";
   const turnstileSecret = Deno.env.get("TURNSTILE_SECRET");
   if (forwardKey && turnstileSecret) {
-    const check = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      body: new URLSearchParams({ secret: turnstileSecret, response: token, remoteip: ip === "unknown" ? "" : ip }),
-    }).then((r) => r.json()).catch(() => ({ success: false }));
-    if (!check.success) return fail(422, "The verification failed. Please try again.", "captcha");
+    if (!(await turnstileOk(turnstileSecret, token, ip))) return fail(422, "The verification failed. Please try again.", "captcha");
   }
 
   const pageUrl = cleanText(raw.pageUrl, 300);

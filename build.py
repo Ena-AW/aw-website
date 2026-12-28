@@ -207,18 +207,44 @@ def write_job_data(rows):
 JOB_RE = re.compile(r"\{\{job\.(\w+)\}\}")
 CONSENT_TEXT = ("I agree that Atlean World keeps my CV and the details in this form to consider me for this job "
                 "and similar ones, as explained in the Privacy Policy. I can ask for them to be deleted at any time.")
-# Country codes for the phone field: the markets we recruit for first, then the rest A to Z.
+# Country codes for the phone field: the markets we recruit for first, then every other country
+# and territory A to Z (all of them, from libphonenumber's list; regenerate from it if one is missing).
 PHONE_CODES = [
     ("PT", "+351"), ("GR", "+30"), ("BG", "+359"), ("PL", "+48"), ("CY", "+357"), ("ES", "+34"), ("DE", "+49"),
-    ("NL", "+31"), ("BE", "+32"), ("FR", "+33"), ("IT", "+39"), ("GB", "+44"), ("IE", "+353"),
-    ("AL", "+355"), ("AR", "+54"), ("AT", "+43"), ("AU", "+61"), ("BA", "+387"), ("BR", "+55"), ("CA", "+1"),
-    ("CH", "+41"), ("CL", "+56"), ("CN", "+86"), ("CO", "+57"), ("CZ", "+420"), ("DK", "+45"), ("DZ", "+213"),
-    ("EE", "+372"), ("EG", "+20"), ("FI", "+358"), ("GE", "+995"), ("HR", "+385"), ("HU", "+36"), ("IL", "+972"),
-    ("IN", "+91"), ("IR", "+98"), ("IS", "+354"), ("JP", "+81"), ("KR", "+82"), ("LB", "+961"), ("LT", "+370"),
-    ("LU", "+352"), ("LV", "+371"), ("MA", "+212"), ("MD", "+373"), ("ME", "+382"), ("MK", "+389"), ("MT", "+356"),
-    ("MX", "+52"), ("NO", "+47"), ("PE", "+51"), ("PH", "+63"), ("RO", "+40"), ("RS", "+381"), ("RU", "+7"),
-    ("SE", "+46"), ("SI", "+386"), ("SK", "+421"), ("TN", "+216"), ("TR", "+90"), ("UA", "+380"), ("US", "+1"),
-    ("VE", "+58"), ("ZA", "+27"),
+    ("NL", "+31"), ("BE", "+32"), ("FR", "+33"), ("IT", "+39"), ("GB", "+44"), ("IE", "+353"), ("AC", "+247"),
+    ("AD", "+376"), ("AE", "+971"), ("AF", "+93"), ("AG", "+1"), ("AI", "+1"), ("AL", "+355"), ("AM", "+374"),
+    ("AO", "+244"), ("AR", "+54"), ("AS", "+1"), ("AT", "+43"), ("AU", "+61"), ("AW", "+297"), ("AX", "+358"),
+    ("AZ", "+994"), ("BA", "+387"), ("BB", "+1"), ("BD", "+880"), ("BF", "+226"), ("BH", "+973"), ("BI", "+257"),
+    ("BJ", "+229"), ("BL", "+590"), ("BM", "+1"), ("BN", "+673"), ("BO", "+591"), ("BQ", "+599"), ("BR", "+55"),
+    ("BS", "+1"), ("BT", "+975"), ("BW", "+267"), ("BY", "+375"), ("BZ", "+501"), ("CA", "+1"), ("CC", "+61"),
+    ("CD", "+243"), ("CF", "+236"), ("CG", "+242"), ("CH", "+41"), ("CI", "+225"), ("CK", "+682"), ("CL", "+56"),
+    ("CM", "+237"), ("CN", "+86"), ("CO", "+57"), ("CR", "+506"), ("CU", "+53"), ("CV", "+238"), ("CW", "+599"),
+    ("CX", "+61"), ("CZ", "+420"), ("DJ", "+253"), ("DK", "+45"), ("DM", "+1"), ("DO", "+1"), ("DZ", "+213"),
+    ("EC", "+593"), ("EE", "+372"), ("EG", "+20"), ("EH", "+212"), ("ER", "+291"), ("ET", "+251"), ("FI", "+358"),
+    ("FJ", "+679"), ("FK", "+500"), ("FM", "+691"), ("FO", "+298"), ("GA", "+241"), ("GD", "+1"), ("GE", "+995"),
+    ("GF", "+594"), ("GG", "+44"), ("GH", "+233"), ("GI", "+350"), ("GL", "+299"), ("GM", "+220"), ("GN", "+224"),
+    ("GP", "+590"), ("GQ", "+240"), ("GT", "+502"), ("GU", "+1"), ("GW", "+245"), ("GY", "+592"), ("HK", "+852"),
+    ("HN", "+504"), ("HR", "+385"), ("HT", "+509"), ("HU", "+36"), ("ID", "+62"), ("IL", "+972"), ("IM", "+44"),
+    ("IN", "+91"), ("IO", "+246"), ("IQ", "+964"), ("IR", "+98"), ("IS", "+354"), ("JE", "+44"), ("JM", "+1"),
+    ("JO", "+962"), ("JP", "+81"), ("KE", "+254"), ("KG", "+996"), ("KH", "+855"), ("KI", "+686"), ("KM", "+269"),
+    ("KN", "+1"), ("KP", "+850"), ("KR", "+82"), ("KW", "+965"), ("KY", "+1"), ("KZ", "+7"), ("LA", "+856"),
+    ("LB", "+961"), ("LC", "+1"), ("LI", "+423"), ("LK", "+94"), ("LR", "+231"), ("LS", "+266"), ("LT", "+370"),
+    ("LU", "+352"), ("LV", "+371"), ("LY", "+218"), ("MA", "+212"), ("MC", "+377"), ("MD", "+373"), ("ME", "+382"),
+    ("MF", "+590"), ("MG", "+261"), ("MH", "+692"), ("MK", "+389"), ("ML", "+223"), ("MM", "+95"), ("MN", "+976"),
+    ("MO", "+853"), ("MP", "+1"), ("MQ", "+596"), ("MR", "+222"), ("MS", "+1"), ("MT", "+356"), ("MU", "+230"),
+    ("MV", "+960"), ("MW", "+265"), ("MX", "+52"), ("MY", "+60"), ("MZ", "+258"), ("NA", "+264"), ("NC", "+687"),
+    ("NE", "+227"), ("NF", "+672"), ("NG", "+234"), ("NI", "+505"), ("NO", "+47"), ("NP", "+977"), ("NR", "+674"),
+    ("NU", "+683"), ("NZ", "+64"), ("OM", "+968"), ("PA", "+507"), ("PE", "+51"), ("PF", "+689"), ("PG", "+675"),
+    ("PH", "+63"), ("PK", "+92"), ("PM", "+508"), ("PR", "+1"), ("PS", "+970"), ("PW", "+680"), ("PY", "+595"),
+    ("QA", "+974"), ("RE", "+262"), ("RO", "+40"), ("RS", "+381"), ("RU", "+7"), ("RW", "+250"), ("SA", "+966"),
+    ("SB", "+677"), ("SC", "+248"), ("SD", "+249"), ("SE", "+46"), ("SG", "+65"), ("SH", "+290"), ("SI", "+386"),
+    ("SJ", "+47"), ("SK", "+421"), ("SL", "+232"), ("SM", "+378"), ("SN", "+221"), ("SO", "+252"), ("SR", "+597"),
+    ("SS", "+211"), ("ST", "+239"), ("SV", "+503"), ("SX", "+1"), ("SY", "+963"), ("SZ", "+268"), ("TA", "+290"),
+    ("TC", "+1"), ("TD", "+235"), ("TG", "+228"), ("TH", "+66"), ("TJ", "+992"), ("TK", "+690"), ("TL", "+670"),
+    ("TM", "+993"), ("TN", "+216"), ("TO", "+676"), ("TR", "+90"), ("TT", "+1"), ("TV", "+688"), ("TW", "+886"),
+    ("TZ", "+255"), ("UA", "+380"), ("UG", "+256"), ("US", "+1"), ("UY", "+598"), ("UZ", "+998"), ("VA", "+39"),
+    ("VC", "+1"), ("VE", "+58"), ("VG", "+1"), ("VI", "+1"), ("VN", "+84"), ("VU", "+678"), ("WF", "+681"),
+    ("WS", "+685"), ("XK", "+383"), ("YE", "+967"), ("YT", "+262"), ("ZA", "+27"), ("ZM", "+260"), ("ZW", "+263"),
 ]
 
 
@@ -283,6 +309,9 @@ def render_questions(job):
             + '\n        </div>\n')
 
 
+TURNSTILE_SITEKEY = "0x4AAAAAAEj9k0XBclhf6p7N"   # public site key (the secret lives in Supabase)
+
+
 def render_apply(job):
     """The apply form. Jobs from Atleable send the CV straight to that job's
     pipeline in Atleable (via website-apply); other jobs use their apply link."""
@@ -294,29 +323,34 @@ def render_apply(job):
     return f"""      <form class="aw-aform" id="aw-apply-form" novalidate data-endpoint="{esc(apply_endpoint())}">
         <input type="hidden" name="job_id" value="{esc(job["atleable_id"])}">
         <div class="aw-arow">
-          <div class="aw-afield">
+          <div class="aw-afield aw-float">
+            <input class="aw-ainput" id="aw-a-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder=" " aria-describedby="aw-a-name-err">
             <label class="aw-alabel" for="aw-a-name">Full name</label>
-            <input class="aw-ainput" id="aw-a-name" name="name" type="text" required maxlength="120" autocomplete="name" aria-describedby="aw-a-name-err">
             <p class="aw-aerr" id="aw-a-name-err" data-for="name"></p>
           </div>
-          <div class="aw-afield">
+          <div class="aw-afield aw-float">
+            <input class="aw-ainput" id="aw-a-email" name="email" type="email" required maxlength="200" autocomplete="email" placeholder=" " aria-describedby="aw-a-email-err">
             <label class="aw-alabel" for="aw-a-email">Email</label>
-            <input class="aw-ainput" id="aw-a-email" name="email" type="email" required maxlength="200" autocomplete="email" aria-describedby="aw-a-email-err">
             <p class="aw-aerr" id="aw-a-email-err" data-for="email"></p>
           </div>
         </div>
         <div class="aw-arow">
           <div class="aw-afield">
-            <label class="aw-alabel" for="aw-a-phone">Phone</label>
             <div class="aw-aphone">
-              <select class="aw-ainput aw-aphone__code" name="phone_code" aria-label="Country code" autocomplete="tel-country-code">{codes}</select>
-              <input class="aw-ainput" id="aw-a-phone" name="phone_number" type="tel" required inputmode="numeric" pattern="[0-9 ]*" maxlength="20" autocomplete="tel-national" placeholder="912 345 678" aria-describedby="aw-a-phone-err">
+              <div class="aw-float aw-float--fixed">
+                <select class="aw-ainput aw-aphone__code" id="aw-a-phone-code" name="phone_code" aria-label="Country code" autocomplete="tel-country-code">{codes}</select>
+                <label class="aw-alabel" for="aw-a-phone-code">Code</label>
+              </div>
+              <div class="aw-float">
+                <input class="aw-ainput" id="aw-a-phone" name="phone_number" type="tel" required inputmode="numeric" pattern="[0-9 ]*" maxlength="20" autocomplete="tel-national" placeholder="912 345 678" aria-describedby="aw-a-phone-err">
+                <label class="aw-alabel" for="aw-a-phone">Phone</label>
+              </div>
             </div>
             <p class="aw-aerr" id="aw-a-phone-err" data-for="phone"></p>
           </div>
-          <div class="aw-afield">
-            <label class="aw-alabel" for="aw-a-linkedin">LinkedIn profile <span class="aw-aopt">optional</span></label>
+          <div class="aw-afield aw-float">
             <input class="aw-ainput" id="aw-a-linkedin" name="linkedin_url" type="url" maxlength="300" placeholder="linkedin.com/in/your-name" aria-describedby="aw-a-linkedin-err">
+            <label class="aw-alabel" for="aw-a-linkedin">LinkedIn profile <span class="aw-aopt">optional</span></label>
             <p class="aw-aerr" id="aw-a-linkedin-err" data-for="linkedin_url"></p>
           </div>
         </div>
@@ -336,11 +370,13 @@ def render_apply(job):
             <span data-consent-text>{esc(CONSENT_TEXT)} <a href="{{{{root}}}}privacy-policy/" target="_blank" rel="noopener">Read the Privacy Policy</a>.</span>
           </label>
           <p class="aw-aerr" id="aw-a-consent-err" data-for="consent"></p>
+          <!-- Cloudflare Turnstile, hidden: it checks the visitor in the background and
+               only shows itself in the rare case Cloudflare needs a click. -->
+          <div class="cf-turnstile aw-abot" data-sitekey="{TURNSTILE_SITEKEY}" data-theme="light" data-appearance="interaction-only" data-action="apply" data-before-interactive-callback="awTurnstileAsks" data-after-interactive-callback="awTurnstileDone"></div>
+          <p class="aw-aerr" data-for="captcha"></p>
         </div>
         <input type="hidden" name="consent_text" value="{esc(CONSENT_TEXT)}">
         <div class="aw-ahp" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAEj9k0XBclhf6p7N" data-theme="light"></div>
-        <p class="aw-aerr" data-for="captcha"></p>
         <button class="aw-btn aw-btn--solid aw-asubmit" type="submit">Send application</button>
         <p class="aw-astatus" role="status" aria-live="polite"></p>
       </form>
