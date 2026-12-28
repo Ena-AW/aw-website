@@ -98,7 +98,7 @@ html:has(.aw-home) { scroll-padding-top: 0; }
 /* ---- botões e ligações ---- */
 .aw-home .aw-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 3rem; padding: 0.8em 1.6em; border: 0; border-radius: 999px;
+  min-height: 3rem; padding: 0.8em 1.6em; border: 1px solid var(--aw-btn-edge-dark); border-radius: var(--aw-btn-radius);
   font: inherit; font-size: 1.0625rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: #fff; background: var(--aw-navy); white-space: nowrap;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -106,7 +106,7 @@ html:has(.aw-home) { scroll-padding-top: 0; }
 }
 .aw-home .aw-btn:hover, .aw-home .aw-btn:focus { color: #fff; background: #0f2347; }
 .aw-home .aw-btn:active { transform: scale(0.97); }
-.aw-home .aw-btn--light { color: var(--aw-navy); background: #fff; }
+.aw-home .aw-btn--light { color: var(--aw-navy); background: #fff; border-color: var(--aw-btn-edge); }
 .aw-home .aw-btn--light:hover, .aw-home .aw-btn--light:focus { color: var(--aw-navy); background: var(--aw-pale); }
 
 .aw-home .aw-link {
@@ -200,11 +200,11 @@ html:has(.aw-home) { scroll-padding-top: 0; }
 .aw-home button.aw-hero__toggle {
   position: absolute; right: var(--aw-gutter); top: 1rem;
   width: 2.75rem; height: 2.75rem; margin: 0; padding: 0;
-  display: grid; place-items: center; border: 0; border-radius: 50%;
+  display: grid; place-items: center; border: 1px solid var(--aw-btn-edge-glass); border-radius: var(--aw-btn-radius);
   color: #fff; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   background: rgba(255, 255, 255, 0.16);
   -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
   transition: transform 0.1s ease-out, background-color var(--aw-dur-fast) var(--aw-ease);
 }
 @media (min-width: 43.75rem) {
@@ -397,7 +397,7 @@ html:has(.aw-home) { scroll-padding-top: 0; }
 @media (hover: none), (pointer: coarse) { .aw-home .aw-rail-ctl { display: none; } }
 .aw-home button.aw-ctl {
   width: 3rem; height: 3rem; margin: 0; padding: 0; display: grid; place-items: center;
-  border: 1px solid var(--aw-pale); border-radius: 50%; color: var(--aw-ink); background: var(--aw-white);
+  border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius); color: var(--aw-ink); background: var(--aw-white);
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: transform 0.1s ease-out, background-color var(--aw-dur-fast) var(--aw-ease), color var(--aw-dur-fast) var(--aw-ease), opacity var(--aw-dur-fast) var(--aw-ease);
 }
@@ -472,7 +472,7 @@ html:has(.aw-home) { scroll-padding-top: 0; }
 .aw-home .aw-follow__text { margin-right: 0.75rem; font-size: 1.0625rem; color: var(--aw-body); }
 .aw-home .aw-chip {
   display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.65rem 1.1rem 0.65rem 0.9rem;
-  border: 1px solid var(--aw-pale); border-radius: 999px; background: var(--aw-white);
+  border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius); background: var(--aw-white);
   font-size: 1rem; font-weight: 600; line-height: 1.2; color: var(--aw-ink);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: transform 0.1s ease-out, background-color var(--aw-dur-fast) var(--aw-ease), color var(--aw-dur-fast) var(--aw-ease), border-color var(--aw-dur-fast) var(--aw-ease);

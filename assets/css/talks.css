@@ -128,7 +128,7 @@
   display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem;
 }
 .aw-chip {
-  min-height: 2.5rem; margin: 0; padding: 0.5rem 1rem; border: 0; border-radius: 999px;
+  min-height: 2.5rem; margin: 0; padding: 0.5rem 1rem; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius);
   font: inherit; font-size: 0.9375rem; font-weight: 500; color: var(--aw-body);
   background: var(--aw-tint); cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -136,7 +136,7 @@
 }
 .aw-chip:hover { background: var(--aw-pale); color: var(--aw-ink); }
 .aw-chip:active { transform: scale(0.96); }
-.aw-chip[aria-pressed="true"] { background: var(--aw-navy); color: #fff; font-weight: 600; }
+.aw-chip[aria-pressed="true"] { background: var(--aw-navy); border-color: var(--aw-btn-edge-dark); color: #fff; font-weight: 600; }
 
 .aw-tcount { margin: clamp(1.75rem, 3vw, 2.5rem) 0 0.75rem; font-size: 0.9375rem; color: var(--aw-muted); min-height: 1.4em; }
 
@@ -184,7 +184,7 @@
 /* ---- pages ---- */
 .aw-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem; margin-top: clamp(2rem, 4vw, 3rem); }
 .aw-pager button {
-  min-width: 2.75rem; height: 2.75rem; margin: 0; padding: 0 0.85rem; border: 0; border-radius: 999px;
+  min-width: 2.75rem; height: 2.75rem; margin: 0; padding: 0 0.85rem; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius);
   font: inherit; font-size: 1rem; font-weight: 500; color: var(--aw-body); background: none; cursor: pointer;
   font-variant-numeric: tabular-nums;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -192,7 +192,7 @@
 }
 .aw-pager button:hover { background: var(--aw-tint); color: var(--aw-ink); }
 .aw-pager button:active { transform: scale(0.94); }
-.aw-pager button[aria-current="page"] { background: var(--aw-navy); color: #fff; font-weight: 650; }
+.aw-pager button[aria-current="page"] { background: var(--aw-navy); border-color: var(--aw-btn-edge-dark); color: #fff; font-weight: 650; }
 .aw-pager button:disabled { opacity: 0.35; cursor: default; background: none; transform: none; }
 
 /* =========================================================================
@@ -245,7 +245,7 @@
 .aw-tcta__btns { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .aw-tbtn {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 3rem; padding: 0.8em 1.6em; border-radius: 999px;
+  min-height: 3rem; padding: 0.8em 1.6em; border: 1px solid var(--aw-btn-edge-dark); border-radius: var(--aw-btn-radius);
   font-size: 1.0625rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: #fff; background: var(--aw-navy); text-decoration: none; white-space: nowrap;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -253,8 +253,8 @@
 }
 .aw-tbtn:hover { background: #0f2347; }
 .aw-tbtn:active { transform: scale(0.97); }
-.aw-tbtn--ghost { color: var(--aw-navy); background: #fff; box-shadow: inset 0 0 0 1.5px var(--aw-light); }
-.aw-tbtn--ghost:hover { background: #fff; box-shadow: inset 0 0 0 1.5px var(--aw-navy); }
+.aw-tbtn--ghost { color: var(--aw-navy); background: #fff; border-color: var(--aw-btn-edge); }
+.aw-tbtn--ghost:hover { background: var(--aw-tint); border-color: var(--aw-mid); }
 
 /* ---- related ---- */
 .aw-trelated { padding: clamp(3.5rem, 7vw, 6rem) 0 clamp(4rem, 8vw, 7rem); }

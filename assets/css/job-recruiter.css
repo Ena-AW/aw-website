@@ -66,7 +66,7 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.75rem;
   margin-top: 2rem;
 }
-.aw-rc .aw-rc-btn--light { color: var(--aw-navy); background: #fff; }
+.aw-rc .aw-rc-btn--light { color: var(--aw-navy); background: #fff; border-color: var(--aw-btn-edge); }
 .aw-rc .aw-rc-btn--light:hover, .aw-rc .aw-rc-btn--light:focus { color: var(--aw-navy); background: var(--aw-pale); }
 .aw-rc .aw-rc-link {
   display: inline-flex; align-items: center; gap: 0.3em; min-height: 3rem;
@@ -109,7 +109,7 @@
 }
 .aw-rc .aw-rc-glass {
   display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: 0; padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px;
+  border: 1px solid var(--aw-btn-edge-glass); border-radius: var(--aw-btn-radius);
   color: #fff; background: rgba(14, 31, 61, 0.45);
   -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -193,11 +193,11 @@
 .aw-rc .aw-rc-seg {
   display: flex; gap: 0.25rem; width: max-content; max-width: 100%; padding: 0.3rem;
   overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
-  border-radius: 999px; background: var(--aw-tint);
+  border: 1px solid var(--aw-btn-edge); border-radius: calc(var(--aw-btn-radius) + 0.3rem); background: var(--aw-tint);
 }
 .aw-rc .aw-rc-seg::-webkit-scrollbar { display: none; }
 .aw-rc .aw-rc-seg__btn {
-  flex: none; min-height: 2.75rem; margin: 0; padding: 0.55rem 1.1rem; border: 0; border-radius: 999px;
+  flex: none; min-height: 2.75rem; margin: 0; padding: 0.55rem 1.1rem; border: 1px solid transparent; border-radius: var(--aw-btn-radius);
   font: inherit; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; white-space: nowrap; scroll-snap-align: center;
   color: var(--aw-muted); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: color var(--aw-dur-fast) var(--aw-ease), background-color var(--aw-dur-fast) var(--aw-ease), box-shadow var(--aw-dur-fast) var(--aw-ease), transform 0.1s ease-out;
@@ -205,7 +205,7 @@
 .aw-rc .aw-rc-seg__btn:hover { color: var(--aw-ink); }
 .aw-rc .aw-rc-seg__btn:active { transform: scale(0.96); }
 .aw-rc .aw-rc-seg__btn[aria-selected="true"] {
-  color: var(--aw-ink); background: #fff; box-shadow: 0 1px 2px rgba(14, 31, 61, 0.08), 0 4px 14px -4px rgba(14, 31, 61, 0.18);
+  color: var(--aw-ink); background: #fff; border-color: var(--aw-btn-edge); box-shadow: 0 1px 2px rgba(14, 31, 61, 0.08), 0 4px 14px -4px rgba(14, 31, 61, 0.18);
 }
 .aw-rc .aw-rc-seg__btn:focus-visible { outline-offset: -3px; }
 .aw-rc .aw-rc-panels { display: grid; margin-top: clamp(1.5rem, 3vw, 2.25rem); }

@@ -111,7 +111,7 @@ body:has(.aw-jd) { margin: 0; }
 /* ---- buttons: instant press feedback on pointer-down, spring on release ---- */
 .aw-jd .aw-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 3rem; margin: 0; padding: 0.8em 1.6em; border: 0; border-radius: 999px;
+  min-height: 3rem; margin: 0; padding: 0.8em 1.6em; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius);
   font: inherit; font-size: 1.0625rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   text-transform: none; color: var(--aw-navy); background: #fff; white-space: nowrap;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -120,9 +120,9 @@ body:has(.aw-jd) { margin: 0; }
 .aw-jd .aw-btn:hover, .aw-jd .aw-btn:focus { color: var(--aw-navy); background: var(--aw-pale); }
 .aw-jd .aw-btn:active { transform: scale(0.97); }
 /* on white: a solid navy pill, and a quiet outlined one for the secondary action */
-.aw-jd .aw-btn--solid { color: #fff; background: var(--aw-navy); }
+.aw-jd .aw-btn--solid { color: #fff; background: var(--aw-navy); border-color: var(--aw-btn-edge-dark); }
 .aw-jd .aw-btn--solid:hover, .aw-jd .aw-btn--solid:focus { color: #fff; background: #12264a; }
-.aw-jd .aw-btn--ghost { color: var(--aw-navy); background: transparent; box-shadow: inset 0 0 0 1.5px var(--aw-navy); }
+.aw-jd .aw-btn--ghost { color: var(--aw-navy); background: transparent; border-color: var(--aw-mid); }
 .aw-jd .aw-btn--ghost:hover, .aw-jd .aw-btn--ghost:focus { color: var(--aw-navy); background: var(--aw-tint); }
 
 /* ---- photographs: rounded frames, cropped with object-fit, tinted while they load ---- */
@@ -188,7 +188,7 @@ body:has(.aw-jd) { margin: 0; }
 }
 .aw-jd .aw-video__btn:focus-visible { outline: 3px solid transparent; outline-offset: -3px; }
 .aw-jd .aw-video__disc {
-  display: grid; place-items: center; width: clamp(4rem, 2.5rem + 4.5vw, 5.5rem); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center; width: clamp(4rem, 2.5rem + 4.5vw, 5.5rem); aspect-ratio: 1; border: 1px solid var(--aw-btn-edge); border-radius: calc(var(--aw-btn-radius) * 1.6);
   background: rgba(255, 255, 255, 0.9); -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
   box-shadow: 0 10px 34px rgba(18, 38, 74, 0.35);
   transition: transform 0.1s ease-out, background-color var(--aw-dur-fast) var(--aw-ease);
@@ -245,7 +245,7 @@ body:has(.aw-jd) { margin: 0; }
 .aw-jd .aw-bar__title { min-width: 0; font-size: 0.9375rem; line-height: 1.3; letter-spacing: -0.006em; font-weight: 650; color: var(--aw-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aw-jd .aw-bar__links { display: none; }
 .aw-jd .aw-bar__link {
-  display: block; padding: 0.5rem 0.85rem; border-radius: 999px;
+  display: block; padding: 0.5rem 0.85rem; border-radius: var(--aw-btn-radius);
   font-size: 0.9375rem; line-height: 1.2; letter-spacing: -0.006em; font-weight: 500; color: var(--aw-muted);
   transition: color var(--aw-dur-fast) var(--aw-ease), background-color var(--aw-dur-fast) var(--aw-ease), transform 0.1s ease-out;
 }
@@ -527,16 +527,16 @@ body:has(.aw-jd) { margin: 0; }
 .aw-jd .aw-seg { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .aw-jd .aw-opt { position: relative; display: block; margin: 0; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .aw-jd .aw-form .aw-opt input[type="radio"] {
-  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 999px;
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--aw-btn-radius);
   background: transparent; box-shadow: none; opacity: 0; cursor: pointer;
 }
 .aw-jd .aw-opt__face {
-  display: flex; align-items: center; justify-content: center; min-width: 7rem; min-height: 3.25rem; padding: 0.75rem 1.5rem; border-radius: 999px;
-  background: #fff; box-shadow: inset 0 0 0 1.5px var(--aw-mid);
+  display: flex; align-items: center; justify-content: center; min-width: 7rem; min-height: 3.25rem; padding: 0.75rem 1.5rem; border-radius: var(--aw-btn-radius);
+  background: #fff; box-shadow: inset 0 0 0 1px var(--aw-mid);
   font-size: 1.0625rem; line-height: 1.2; letter-spacing: -0.01em; font-weight: 600; color: var(--aw-ink);
   transition: transform 0.1s ease-out, background-color var(--aw-dur-fast) var(--aw-ease), color var(--aw-dur-fast) var(--aw-ease), box-shadow var(--aw-dur-fast) var(--aw-ease);
 }
-.aw-jd .aw-opt:hover .aw-opt__face { background: var(--aw-tint); box-shadow: inset 0 0 0 1.5px var(--aw-navy); }
+.aw-jd .aw-opt:hover .aw-opt__face { background: var(--aw-tint); box-shadow: inset 0 0 0 1px var(--aw-navy); }
 .aw-jd .aw-opt:active .aw-opt__face { transform: scale(0.97); }
 .aw-jd .aw-form .aw-opt input[type="radio"]:checked + .aw-opt__face { background: var(--aw-navy); color: #fff; box-shadow: inset 0 0 0 1.5px var(--aw-navy); }
 .aw-jd .aw-form .aw-opt input[type="radio"]:focus-visible + .aw-opt__face { outline: 3px solid var(--aw-focus); outline-offset: 3px; }
@@ -617,8 +617,8 @@ body:has(.aw-jd) { margin: 0; }
 .aw-jd .aw-close__fine { margin-top: clamp(2.5rem, 5vw, 4rem); font-size: 1.0625rem; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
 .aw-jd .aw-social { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 0.875rem; }
 .aw-jd .aw-chip {
-  display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0.6rem 1.1rem 0.6rem 0.9rem; border-radius: 999px;
-  font-size: 0.9375rem; font-weight: 600; line-height: 1.2; color: #fff; background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+  display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0.6rem 1.1rem 0.6rem 0.9rem; border-radius: var(--aw-btn-radius);
+  font-size: 0.9375rem; font-weight: 600; line-height: 1.2; color: #fff; background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: transform 0.1s ease-out, background-color var(--aw-dur-fast) var(--aw-ease), color var(--aw-dur-fast) var(--aw-ease);
 }
@@ -814,7 +814,7 @@ body:has(.aw-jd) { margin: 0; }
 .aw-jd .aw-afile:focus-within { border-style: solid; border-color: var(--aw-navy); box-shadow: 0 0 0 3px rgba(25, 51, 96, 0.28); }
 .aw-jd .aw-afile:has(input[aria-invalid="true"]) { border-color: var(--aw-error); }
 .aw-jd .aw-afile__btn {
-  flex: none; padding: 0.55rem 1rem; border-radius: 999px;
+  flex: none; padding: 0.55rem 1rem; border: 1px solid var(--aw-btn-edge-dark); border-radius: var(--aw-btn-radius);
   font-size: 0.9375rem; font-weight: 600; color: #fff; background: var(--aw-navy);
 }
 .aw-jd .aw-afile__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9375rem; color: var(--aw-body); }
@@ -855,7 +855,7 @@ body:has(.aw-jd) { margin: 0; }
 /* Turnstile runs hidden (appearance: interaction-only); it takes room only when Cloudflare asks for a click */
 .aw-jd .aw-abot { max-width: 100%; }
 .aw-jd .aw-abot.is-asking { margin-top: 0.75rem; }
-.aw-jd .aw-asubmit { justify-self: start; min-width: 14rem; border: 0; cursor: pointer; font-family: inherit; }
+.aw-jd .aw-asubmit { justify-self: start; min-width: 14rem; cursor: pointer; font-family: inherit; }
 .aw-jd .aw-asubmit:disabled { opacity: 0.6; cursor: progress; }
 @media (max-width: 39.9375rem) { .aw-jd .aw-asubmit { justify-self: stretch; } }
 .aw-jd .aw-astatus { margin: 0; font-weight: 600; }
