@@ -283,6 +283,9 @@ def render_questions(job):
             + '\n        </div>\n')
 
 
+TURNSTILE_SITEKEY = "0x4AAAAAAEj9k0XBclhf6p7N"   # public site key (the secret lives in Supabase)
+
+
 def render_apply(job):
     """The apply form. Jobs from Atleable send the CV straight to that job's
     pipeline in Atleable (via website-apply); other jobs use their apply link."""
@@ -294,29 +297,34 @@ def render_apply(job):
     return f"""      <form class="aw-aform" id="aw-apply-form" novalidate data-endpoint="{esc(apply_endpoint())}">
         <input type="hidden" name="job_id" value="{esc(job["atleable_id"])}">
         <div class="aw-arow">
-          <div class="aw-afield">
+          <div class="aw-afield aw-float">
+            <input class="aw-ainput" id="aw-a-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder=" " aria-describedby="aw-a-name-err">
             <label class="aw-alabel" for="aw-a-name">Full name</label>
-            <input class="aw-ainput" id="aw-a-name" name="name" type="text" required maxlength="120" autocomplete="name" aria-describedby="aw-a-name-err">
             <p class="aw-aerr" id="aw-a-name-err" data-for="name"></p>
           </div>
-          <div class="aw-afield">
+          <div class="aw-afield aw-float">
+            <input class="aw-ainput" id="aw-a-email" name="email" type="email" required maxlength="200" autocomplete="email" placeholder=" " aria-describedby="aw-a-email-err">
             <label class="aw-alabel" for="aw-a-email">Email</label>
-            <input class="aw-ainput" id="aw-a-email" name="email" type="email" required maxlength="200" autocomplete="email" aria-describedby="aw-a-email-err">
             <p class="aw-aerr" id="aw-a-email-err" data-for="email"></p>
           </div>
         </div>
         <div class="aw-arow">
           <div class="aw-afield">
-            <label class="aw-alabel" for="aw-a-phone">Phone</label>
             <div class="aw-aphone">
-              <select class="aw-ainput aw-aphone__code" name="phone_code" aria-label="Country code" autocomplete="tel-country-code">{codes}</select>
-              <input class="aw-ainput" id="aw-a-phone" name="phone_number" type="tel" required inputmode="numeric" pattern="[0-9 ]*" maxlength="20" autocomplete="tel-national" placeholder="912 345 678" aria-describedby="aw-a-phone-err">
+              <div class="aw-float aw-float--fixed">
+                <select class="aw-ainput aw-aphone__code" id="aw-a-phone-code" name="phone_code" aria-label="Country code" autocomplete="tel-country-code">{codes}</select>
+                <label class="aw-alabel" for="aw-a-phone-code">Code</label>
+              </div>
+              <div class="aw-float">
+                <input class="aw-ainput" id="aw-a-phone" name="phone_number" type="tel" required inputmode="numeric" pattern="[0-9 ]*" maxlength="20" autocomplete="tel-national" placeholder="912 345 678" aria-describedby="aw-a-phone-err">
+                <label class="aw-alabel" for="aw-a-phone">Phone</label>
+              </div>
             </div>
             <p class="aw-aerr" id="aw-a-phone-err" data-for="phone"></p>
           </div>
-          <div class="aw-afield">
-            <label class="aw-alabel" for="aw-a-linkedin">LinkedIn profile <span class="aw-aopt">optional</span></label>
+          <div class="aw-afield aw-float">
             <input class="aw-ainput" id="aw-a-linkedin" name="linkedin_url" type="url" maxlength="300" placeholder="linkedin.com/in/your-name" aria-describedby="aw-a-linkedin-err">
+            <label class="aw-alabel" for="aw-a-linkedin">LinkedIn profile <span class="aw-aopt">optional</span></label>
             <p class="aw-aerr" id="aw-a-linkedin-err" data-for="linkedin_url"></p>
           </div>
         </div>
@@ -336,11 +344,13 @@ def render_apply(job):
             <span data-consent-text>{esc(CONSENT_TEXT)} <a href="{{{{root}}}}privacy-policy/" target="_blank" rel="noopener">Read the Privacy Policy</a>.</span>
           </label>
           <p class="aw-aerr" id="aw-a-consent-err" data-for="consent"></p>
+          <!-- Cloudflare Turnstile, hidden: it checks the visitor in the background and
+               only shows itself in the rare case Cloudflare needs a click. -->
+          <div class="cf-turnstile aw-abot" data-sitekey="{TURNSTILE_SITEKEY}" data-theme="light" data-appearance="interaction-only" data-action="apply" data-before-interactive-callback="awTurnstileAsks" data-after-interactive-callback="awTurnstileDone"></div>
+          <p class="aw-aerr" data-for="captcha"></p>
         </div>
         <input type="hidden" name="consent_text" value="{esc(CONSENT_TEXT)}">
         <div class="aw-ahp" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAEj9k0XBclhf6p7N" data-theme="light"></div>
-        <p class="aw-aerr" data-for="captcha"></p>
         <button class="aw-btn aw-btn--solid aw-asubmit" type="submit">Send application</button>
         <p class="aw-astatus" role="status" aria-live="polite"></p>
       </form>

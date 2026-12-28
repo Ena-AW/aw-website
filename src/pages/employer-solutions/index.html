@@ -121,32 +121,31 @@
 
       <form class="aw-form" id="esContactForm" aria-labelledby="aw-contact-title" data-endpoint="{{functions_url}}/website-contact">
         <div class="aw-row">
-          <div class="aw-field">
+          <div class="aw-field aw-float">
+            <input class="aw-input" id="esName" type="text" name="name" maxlength="80" required autocomplete="name" placeholder=" ">
             <label class="aw-label" for="esName">Your name</label>
-            <input class="aw-input" id="esName" type="text" name="name" maxlength="80" required autocomplete="name">
           </div>
-          <div class="aw-field">
+          <div class="aw-field aw-float">
+            <input class="aw-input" id="esEmail" type="email" name="email" maxlength="100" required autocomplete="email" placeholder=" ">
             <label class="aw-label" for="esEmail">Work email</label>
-            <input class="aw-input" id="esEmail" type="email" name="email" maxlength="100" required autocomplete="email">
           </div>
         </div>
         <div class="aw-row">
-          <div class="aw-field">
+          <div class="aw-field aw-float">
+            <input class="aw-input" id="esPhoneField" type="tel" name="phone" inputmode="tel" maxlength="16" pattern="\+?[0-9]*" title="Numbers only, with an optional + at the start" autocomplete="tel" placeholder=" ">
             <label class="aw-label" for="esPhoneField">Phone number <span class="aw-opt">optional</span></label>
-            <input class="aw-input" id="esPhoneField" type="tel" name="phone" inputmode="tel" maxlength="16" pattern="\+?[0-9]*" title="Numbers only, with an optional + at the start" autocomplete="tel">
           </div>
-          <div class="aw-field">
+          <div class="aw-field aw-float">
+            <input class="aw-input" id="esJobTitle" type="text" name="jobTitle" maxlength="80" autocomplete="organization-title" placeholder=" ">
             <label class="aw-label" for="esJobTitle">Your job title <span class="aw-opt">optional</span></label>
-            <input class="aw-input" id="esJobTitle" type="text" name="jobTitle" maxlength="80" autocomplete="organization-title">
           </div>
         </div>
         <div class="aw-row">
-          <div class="aw-field">
+          <div class="aw-field aw-float">
+            <input class="aw-input" id="esCompany" type="text" name="company" maxlength="100" required autocomplete="organization" placeholder=" ">
             <label class="aw-label" for="esCompany">Company name</label>
-            <input class="aw-input" id="esCompany" type="text" name="company" maxlength="100" required autocomplete="organization">
           </div>
-          <div class="aw-field">
-            <label class="aw-label" for="esHires">Hires per month</label>
+          <div class="aw-field aw-float aw-float--fixed">
             <select class="aw-input" id="esHires" name="hiresPerMonth" required>
               <option value="" disabled selected>Choose one</option>
               <option value="1-5">1–5</option>
@@ -154,15 +153,16 @@
               <option value="16-30">16–30</option>
               <option value="30+">30+</option>
             </select>
+            <label class="aw-label" for="esHires">Hires per month</label>
           </div>
         </div>
-        <div class="aw-field">
+        <div class="aw-field aw-float">
+          <input class="aw-input" id="esPositions" type="text" name="positions" maxlength="150" required placeholder=" ">
           <label class="aw-label" for="esPositions">Which positions are you looking to fill?</label>
-          <input class="aw-input" id="esPositions" type="text" name="positions" maxlength="150" required>
         </div>
-        <div class="aw-field">
-          <label class="aw-label" for="esMessageField">Tell us a bit more about what you need <span class="aw-opt">optional</span></label>
-          <textarea class="aw-input" id="esMessageField" name="message" rows="4" maxlength="800" aria-describedby="esMessageCounter"></textarea>
+        <div class="aw-field aw-float">
+          <textarea class="aw-input" id="esMessageField" name="message" rows="4" maxlength="800" aria-describedby="esMessageCounter" placeholder=" "></textarea>
+          <label class="aw-label" for="esMessageField">Tell us more about what you need <span class="aw-opt">optional</span></label>
           <span class="aw-counter" id="esMessageCounter">0 / 800</span>
         </div>
         <div class="aw-hp" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>

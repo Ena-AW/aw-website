@@ -313,6 +313,32 @@
 .aw-es select.aw-input:required:invalid { color: var(--aw-muted); }
 .aw-es select.aw-input option { color: var(--aw-ink); }
 
+/* floating labels: the label sits inside the box like a placeholder and moves
+   up, smaller, once the field has focus or a value. The label comes after its
+   field in the HTML so plain sibling selectors can follow the field's state. */
+.aw-es .aw-float { position: relative; }
+.aw-es .aw-float > .aw-input { padding-top: 1.45rem; padding-bottom: 0.35rem; }
+.aw-es .aw-float > textarea.aw-input { padding-top: 1.75rem; }
+.aw-es .aw-float > .aw-label {
+  position: absolute; z-index: 1; top: 0; left: 1rem; right: 1rem; margin: 0;
+  height: 3.25rem; display: flex; align-items: center;
+  font-weight: 500; color: var(--aw-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none; transform-origin: left center;
+  transition: transform var(--aw-dur-fast) var(--aw-ease), color var(--aw-dur-fast) var(--aw-ease);
+}
+.aw-es .aw-float > .aw-input:focus + .aw-label,
+.aw-es .aw-float > .aw-input:not(:placeholder-shown) + .aw-label,
+.aw-es .aw-float--fixed > .aw-label {
+  transform: translateY(-0.72rem) scale(0.8); font-weight: 600; color: var(--aw-navy);
+  right: auto; max-width: calc((100% - 2rem) / 0.8);
+}
+/* autofilled fields: own rules, so a browser that doesn't know one selector keeps the others */
+.aw-es .aw-float > .aw-input:-webkit-autofill + .aw-label { transform: translateY(-0.72rem) scale(0.8); font-weight: 600; color: var(--aw-navy); }
+.aw-es .aw-float > .aw-input:autofill + .aw-label { transform: translateY(-0.72rem) scale(0.8); font-weight: 600; color: var(--aw-navy); }
+.aw-es .aw-float > .aw-input::placeholder { color: transparent; }
+.aw-es .aw-float > .aw-input:user-invalid + .aw-label { color: var(--aw-error); }
+@media (prefers-reduced-motion: reduce) { .aw-es .aw-float > .aw-label { transition: none; } }
+
 .aw-es .aw-counter {
   align-self: flex-end; margin-top: 0.4rem; font-size: 0.875rem; line-height: 1.2; color: var(--aw-muted);
   font-variant-numeric: tabular-nums;

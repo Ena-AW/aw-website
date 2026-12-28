@@ -132,6 +132,10 @@ Both forms are checked twice: in the browser (`assets/js/job.js`, `assets/js/emp
 - **Apply form → `website-apply`**: names may only use letters and common punctuation; email, phone (with country code) and LinkedIn link must match their format; invisible and direction-override characters are removed; the CV must be a real PDF or Word file (its first bytes are checked, not only its name) under 10 MB; questionnaire answers must be JSON and are cut to size.
 - **Employer form → `website-contact`** (new): the same cleaning, a fixed list for "Hires per month", at most 2 links in the message, and values that would run as a formula in Google Sheets or Excel (starting with `=`, `+`, `-`, `@`) are kept as text. It then forwards the message to the same Google Apps Script as before.
 - Both have a hidden "leave empty" field for bots and Cloudflare Turnstile, and only accept browsers on atleanworld.com (and the GitHub Pages preview).
+- On the apply form Turnstile runs **hidden** (`data-appearance="interaction-only"`, action `apply`): candidates see nothing unless Cloudflare needs a click, and `website-apply` refuses an application without a token, or with a token from another form. Keep `TURNSTILE_SECRET` set, or tokens are not checked with Cloudflare (the function logs an error). The Employer Solutions form keeps the visible widget.
+- Any HTML or script tags typed into a field are taken out on the server (`stripMarkup` in `supabase/functions/_shared/security.ts`), on top of the cleaning above.
+- Rate limits (counted in `website.rate_limit_hit`): apply 5 per IP per 10 min, 30 per IP per day, 3 per email per job per day, 10 per email per day; employer form 3 per IP per 10 min, 10 per IP per day, 3 per email per day.
+- Both forms use floating labels (label inside the box, moving up when the field is used). The label comes after its field in the HTML on purpose, so CSS can follow the field's state.
 
 **Finish the employer form setup** (the Apps Script address is public in the old code, so bots could still post to it directly):
 

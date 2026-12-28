@@ -9,12 +9,14 @@
 // Secrets (Supabase → Edge Functions → Secrets):
 //   ATLEABLE_WEBSITE_KEY   the key Atleable expects in X-Website-Key (required)
 //   ATLEABLE_APPLY_URL     optional, to point at another Atleable address
-//   TURNSTILE_SECRET       Cloudflare Turnstile secret key; when set, every
-//                          application must pass the anti-bot check
+//   TURNSTILE_SECRET       Cloudflare Turnstile secret key (required in practice):
+//                          every application must carry a Turnstile token from
+//                          the job page's hidden widget (action "apply"), and with
+//                          this secret set the token is checked with Cloudflare
 // Deploy with JWT verification off, because candidates are not signed in:
 //   supabase functions deploy website-apply --no-verify-jwt
 import {
-  cleanText, clientIp, corsFor, fileLooksLike, isEmail, looksLikeName, originAllowed, overLimit, serviceClient, tooMany,
+  cleanText, clientIp, corsFor, fileLooksLike, isEmail, looksLikeName, originAllowed, overLimit, serviceClient, tooMany, turnstileOk,
 } from "../_shared/security.ts";
 
 const ATLEABLE_URL = Deno.env.get("ATLEABLE_APPLY_URL") ||
@@ -110,21 +112,26 @@ Deno.serve(async (req) => {
     return fail(422, "Please tick the box to agree to how we use your data.", "consent");
   }
 
-  // ---- one candidate, one job: at most 3 tries a day (repeated clicks, bots using one address)
-  const emailLimit = await overLimit(db, [{ bucket: "apply-email-job", key: `${email}|${jobId}`, max: 3, seconds: 86400 }]);
-  if (emailLimit) return tooMany(cors, emailLimit, "We already have your application for this job. A recruiter will contact you soon.");
+  // ---- one candidate, one job: at most 3 tries a day (repeated clicks, bots using one address);
+  //      one address, any jobs: at most 10 a day
+  const emailLimit = await overLimit(db, [
+    { bucket: "apply-email-job", key: `${email}|${jobId}`, max: 3, seconds: 86400 },
+    { bucket: "apply-email-day", key: email, max: 10, seconds: 86400 },
+  ]);
+  if (emailLimit) {
+    return tooMany(cors, emailLimit, emailLimit.bucket === "apply-email-job"
+      ? "We already have your application for this job. A recruiter will contact you soon."
+      : "You have applied to several jobs today. Please wait until tomorrow to send more applications.");
+  }
   if (text("consent") !== "true") return fail(422, "Please tick the box to agree to how we use your data.", "consent");
 
-  // ---- anti-bot check (Cloudflare Turnstile), when its secret is set
+  // ---- anti-bot check (Cloudflare Turnstile, hidden on the job page)
+  const token = text("cf-turnstile-response", 4096);
+  if (!token) return fail(422, "The security check didn’t load. Please reload the page and try again.", "captcha");
   const turnstileSecret = Deno.env.get("TURNSTILE_SECRET");
-  if (turnstileSecret) {
-    const token = text("cf-turnstile-response", 4096);
-    if (!token) return fail(422, "Please complete the security check.", "captcha");
-    const check = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      body: new URLSearchParams({ secret: turnstileSecret, response: token.slice(0, 2048), remoteip: ip === "unknown" ? "" : ip }),
-    }).then((r) => r.json()).catch(() => ({ success: false }));
-    if (!check.success) return fail(422, "The security check failed. Please try again.", "captcha");
+  if (!turnstileSecret) console.error("TURNSTILE_SECRET is not set: applications are not checked for bots");
+  else if (!(await turnstileOk(turnstileSecret, token, ip, "apply"))) {
+    return fail(422, "The security check failed. Please reload the page and try again.", "captcha");
   }
 
   // ---- the job must be published on the website (so the form can't target other Atleable jobs)

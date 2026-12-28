@@ -68,6 +68,34 @@
   var form = document.getElementById('aw-apply-form');
   if (!form) return;
 
+  // Cloudflare Turnstile runs hidden: it checks the visitor in the background.
+  // Only when Cloudflare needs a click does it show its box, and these two
+  // callbacks (named on the widget) give that box room and say why it is there.
+  var bot = form.querySelector('.aw-abot');
+  window.awTurnstileAsks = function () {
+    if (bot) bot.classList.add('is-asking');
+    setError('captcha', 'Please complete the quick security check below.');
+  };
+  window.awTurnstileDone = function () {
+    if (bot) bot.classList.remove('is-asking');
+    setError('captcha', '');
+  };
+  function turnstileToken() {
+    var el = form.querySelector('[name="cf-turnstile-response"]');
+    return el ? el.value : '';
+  }
+  // The token is usually ready long before someone presses Send; if not, wait
+  // for it a few seconds (a slow connection) before giving up.
+  function whenToken(done) {
+    var waited = 0;
+    (function poll() {
+      var t = turnstileToken();
+      if (t || waited >= 12000) return done(t);
+      waited += 300;
+      setTimeout(poll, 300);
+    })();
+  }
+
   var MAX_CV = 10 * 1024 * 1024;
   var status = form.querySelector('.aw-astatus');
   var submit = form.querySelector('.aw-asubmit');
@@ -235,11 +263,25 @@
     data.set('consent_text', form.elements.consent_text.value);
     data.set('consent_at', consentAt || new Date().toISOString());
     data.set('website', form.elements.website.value);
-    var token = form.querySelector('[name="cf-turnstile-response"]');
-    if (token) data.set('cf-turnstile-response', token.value);
 
     submit.disabled = true;
     submit.textContent = 'Sending…';
+    whenToken(function (token) {
+      if (!token) {
+        setError('captcha', bot && bot.classList.contains('is-asking')
+          ? 'Please tick the security check above, then press Send again.'
+          : 'The security check didn’t load. Please reload the page and try again.');
+        submit.disabled = false;
+        submit.textContent = 'Send application';
+        return;
+      }
+      data.set('cf-turnstile-response', token);
+      send(data);
+    });
+  });
+
+  function send(data) {
+    var endpoint = form.getAttribute('data-endpoint');
     fetch(endpoint, { method: 'POST', body: data })
       .then(function (res) { return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok, body: body }; }); })
       .then(function (r) {
@@ -270,5 +312,5 @@
         submit.disabled = false;
         submit.textContent = 'Send application';
       });
-  });
+  }
 })();
