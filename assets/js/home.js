@@ -170,120 +170,52 @@
   })();
 
   // ==========================================================================
-  // 4. Atlean Talks · artigos dinâmicos
-  //    Por agora ainda vêm do WordPress (REST API, depois RSS). No passo 2
-  //    passam a vir do Supabase. Os cartões são construídos com textContent,
+  // 4. Atlean Talks · os três artigos mais recentes
+  //    Vêm de data/talks-latest.json, que o build.py escreve a cada build
+  //    (a partir do Supabase). Os cartões são construídos com textContent,
   //    por isso um título com aspas ou "&" nunca parte o HTML.
   // ==========================================================================
   (function initPosts() {
     var grid = document.getElementById('aw-posts');
     if (!grid) return;
 
-    var WP = 'https://atleanworld.com';
-    var REST_URL = WP + '/wp-json/wp/v2/posts?per_page=3';
-    var RSS_URL = WP + '/feed/?_=' + Date.now();
     var TALKS_URL = SITE_ROOT + 'atleantalks/';
 
-    function safeUrl(url) { return /^https?:\/\//i.test(url || '') ? url : TALKS_URL; }
-    function plainText(html) {
-      return new DOMParser().parseFromString(html || '', 'text/html').documentElement.textContent || '';
+    // links e imagens: só endereços https/http ou caminhos do próprio site
+    function siteUrl(url) {
+      url = String(url || '');
+      if (/^https?:\/\//i.test(url) || url.charAt(0) === '/') return url;
+      if (/^[a-z0-9][a-z0-9\-\/]*\/?$/i.test(url)) return SITE_ROOT + url;
+      return '';
     }
-    function formatDate(date) {
-      return isNaN(date) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    }
-
-    // ---- REST ----
-    function restImage(post) {
-      try { return post.yoast_head_json.og_image[0].url || ''; } catch (e) { return ''; }
-    }
-    function mediaImage(id) {
-      if (!id) return Promise.resolve('');
-      return fetch(WP + '/wp-json/wp/v2/media/' + id)
-        .then(function (res) { return res.ok ? res.json() : null; })
-        .then(function (media) { return media && media.source_url ? media.source_url : ''; })
-        .catch(function () { return ''; });
-    }
-    function fromRest() {
-      return fetch(REST_URL)
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
-        .then(function (posts) {
-          if (!Array.isArray(posts)) throw new Error('Unexpected REST response');
-          return Promise.all(posts.map(function (post) {
-            var inline = restImage(post);
-            return (inline ? Promise.resolve(inline) : mediaImage(post.featured_media)).then(function (imageUrl) {
-              return {
-                title: plainText(post.title && post.title.rendered),
-                link: post.link,
-                iso: post.date || '',
-                date: new Date(post.date),
-                imageUrl: imageUrl
-              };
-            });
-          }));
-        });
+    function formatDate(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+      if (!m) return '';
+      var date = new Date(+m[1], +m[2] - 1, +m[3]);
+      return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     }
 
-    // ---- RSS ----
-    function nodeText(parent, selector) {
-      var node = parent.querySelector(selector);
-      return node ? node.textContent : '';
-    }
-    function rssImage(item) {
-      var enclosure = item.querySelector('enclosure[url]');
-      if (enclosure && enclosure.getAttribute('url')) return enclosure.getAttribute('url');
-      var media = item.getElementsByTagNameNS('*', 'content')[0];
-      if (media && media.getAttribute('url')) return media.getAttribute('url');
-      var encoded = item.getElementsByTagNameNS('*', 'encoded')[0];
-      var html = (encoded && encoded.textContent) || nodeText(item, 'description');
-      var match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-      return match ? match[1] : '';
-    }
-    function fromRss() {
-      return fetch(RSS_URL)
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.text();
-        })
-        .then(function (text) {
-          var xml = new DOMParser().parseFromString(text, 'text/xml');
-          if (xml.querySelector('parsererror')) throw new Error('Invalid RSS');
-          return Array.prototype.slice.call(xml.querySelectorAll('item'), 0, 3).map(function (item) {
-            var published = new Date(nodeText(item, 'pubDate'));
-            return {
-              title: plainText(nodeText(item, 'title')),
-              link: nodeText(item, 'link'),
-              iso: isNaN(published) ? '' : published.toISOString(),
-              date: published,
-              imageUrl: rssImage(item)
-            };
-          });
-        });
-    }
-
-    // ---- desenhar ----
     function card(post) {
       var link = el('a', 'aw-post');
-      link.href = safeUrl(post.link);
+      link.href = siteUrl(post.url) || TALKS_URL;
 
       var media = el('div', 'aw-post__media');
-      if (post.imageUrl && /^https?:\/\//i.test(post.imageUrl)) {
+      var cover = siteUrl(post.cover);
+      if (cover) {
         var img = document.createElement('img');
         img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
-        img.src = post.imageUrl;
+        img.src = cover;
         media.appendChild(img);
       }
       link.appendChild(media);
-      link.appendChild(el('h3', 'aw-post__title', post.title));
+      link.appendChild(el('h3', 'aw-post__title', post.title || ''));
 
       var dateText = formatDate(post.date);
       if (dateText) {
         var time = el('time', 'aw-post__date', dateText);
-        if (post.iso) time.setAttribute('datetime', post.iso);
+        time.setAttribute('datetime', post.date);
         link.appendChild(time);
       }
       return link;
@@ -302,17 +234,17 @@
       show([message]);
     }
 
-    fromRest()
-      .catch(function (error) {
-        console.warn('Atlean Talks: REST API failed, trying the RSS feed instead.', error);
-        return fromRss();
+    fetch(SITE_ROOT + 'data/talks-latest.json', { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
       })
-      .then(function (items) {
-        if (!items || !items.length) return showMessage();
-        show(items.map(card));
+      .then(function (posts) {
+        if (!Array.isArray(posts) || !posts.length) throw new Error('No articles');
+        show(posts.slice(0, 3).map(card));
       })
       .catch(function (error) {
-        console.error('Atlean Talks: REST and RSS both failed.', error);
+        console.warn('Atlean Talks: could not load the latest articles.', error);
         showMessage();
       });
   })();
