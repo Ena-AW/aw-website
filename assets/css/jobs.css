@@ -227,6 +227,88 @@
 .aw-jempty p { margin: 0; font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem); letter-spacing: -0.014em; font-weight: 600; color: var(--aw-ink); }
 .aw-jempty p + p { margin-top: 0.5rem; font-size: 1.0625rem; letter-spacing: 0; font-weight: 400; color: var(--aw-muted); }
 
+
+/* =========================================================================
+   3b. THE GRID · one card per job: category icon, title, a white box of
+   facts, "View job". Tint card, white inside, like the reference.
+   ========================================================================= */
+.aw-jbar { align-items: center; }
+.aw-jbar__end { display: flex; align-items: center; gap: 0.75rem; }
+.aw-jview { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius); background: #fff; }
+.aw-jview__btn {
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin: 0; padding: 0;
+  border: 0; border-radius: 0.45rem; background: transparent; color: var(--aw-light); cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--aw-dur) var(--aw-ease), color var(--aw-dur) var(--aw-ease), transform 0.1s ease-out;
+}
+.aw-jview__btn:hover { color: var(--aw-mid); }
+.aw-jview__btn[aria-pressed="true"] { background: var(--aw-navy); color: #fff; }
+.aw-jview__btn:active { transform: scale(0.94); }
+
+.aw-jrows--grid {
+  border-top: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  gap: clamp(1rem, 1.8vw, 1.5rem); padding-top: clamp(1rem, 2vw, 1.5rem);
+}
+.aw-jrows--grid .aw-jrow--skeleton { height: 17rem; padding: 0; border: 0; border-radius: 1.25rem; background: var(--aw-tint); }
+.aw-jrows--grid .aw-jrow--skeleton i { display: none; }
+
+.aw-jcard { display: flex; }
+.aw-jcard a {
+  flex: 1; display: flex; flex-direction: column; gap: 1.1rem;
+  padding: 1.25rem; border-radius: 1.25rem; background: var(--aw-tint);
+  color: inherit; text-decoration: none;
+  box-shadow: 0 0 0 1px transparent;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--aw-dur) var(--aw-ease), box-shadow var(--aw-dur) var(--aw-ease), background-color var(--aw-dur) var(--aw-ease);
+}
+.aw-jcard a:hover, .aw-jcard a:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 1px var(--aw-pale), 0 18px 36px -22px rgba(25, 51, 96, 0.45);
+}
+.aw-jcard a:active { transform: translateY(-1px) scale(0.99); transition-duration: 0.1s; }
+.aw-jcard a:focus-visible { outline: 3px solid var(--aw-navy); outline-offset: 3px; }
+
+.aw-jcard__head { display: flex; align-items: flex-start; gap: 1rem; min-height: 4.25rem; }
+.aw-jcard__icon {
+  flex: none; display: grid; place-items: center; width: 4.25rem; height: 4.25rem;
+  border-radius: 0.9rem; background: #fff; color: var(--aw-mid);
+}
+.aw-jcard__title {
+  margin: 0; align-self: center;
+  font-size: 1.1875rem; line-height: 1.25; letter-spacing: -0.016em; font-weight: 650; color: var(--aw-ink);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+.aw-jcard__facts {
+  display: grid; gap: 0.55rem; margin: auto 0 0; padding: 1rem 1.1rem; list-style: none;
+  border-radius: 0.9rem; background: #fff;
+  font-size: 0.9375rem; line-height: 1.3; color: var(--aw-muted);
+}
+.aw-jcard__facts li { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.aw-jcard__facts span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aw-jcard__facts .is-lang { font-weight: 600; color: var(--aw-body); }
+.aw-jcard__fi { flex: none; color: var(--aw-mid); }
+.aw-jcard__more {
+  display: inline-flex; align-items: center; gap: 0.3rem; align-self: center;
+  font-size: 1rem; font-weight: 600; color: var(--aw-ink);
+  border-bottom: 1.5px solid var(--aw-light); padding-bottom: 0.15rem;
+  transition: border-color var(--aw-dur) var(--aw-ease);
+}
+.aw-jcard__more svg { transition: transform var(--aw-dur) var(--aw-ease); }
+.aw-jcard a:hover .aw-jcard__more { border-color: var(--aw-navy); }
+.aw-jcard a:hover .aw-jcard__more svg { transform: translateX(3px); }
+
+@media (max-width: 43.6875rem) {
+  .aw-jcard a { padding: 1rem; gap: 0.9rem; }
+  .aw-jcard__icon { width: 3.5rem; height: 3.5rem; }
+  .aw-jcard__head { min-height: 3.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-jcard a, .aw-jcard__more svg { transition: none; }
+  .aw-jcard a:hover, .aw-jcard a:focus-visible, .aw-jcard a:active { transform: none; }
+  .aw-jcard a:hover .aw-jcard__more svg { transform: none; }
+}
+
 /* =========================================================================
    Phones
    ========================================================================= */

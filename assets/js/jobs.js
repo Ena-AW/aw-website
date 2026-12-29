@@ -241,6 +241,63 @@
     li.appendChild(a);
     return li;
   }
+  // ---- grid card: category icon, title, a white box of facts, "View job" ----
+  var ICON = {
+    'Customer Support': '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 0 1-3 3h-3"/>',
+    'Technical Support': '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    'Marketing': '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    'Sales': '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M16 8h4v4"/>'
+  };
+  var ICON_DEFAULT = '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>';
+  var META_ICON = {
+    location: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    language: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    position: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    model: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>'
+  };
+  function svg(paths, size, cls) {
+    return '<svg class="' + cls + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
+  function card(job) {
+    var li = el('li', 'aw-jcard');
+    var a = el('a');
+    a.href = jobUrl(job);
+    var head = el('div', 'aw-jcard__head');
+    var icon = el('span', 'aw-jcard__icon');
+    icon.insertAdjacentHTML('afterbegin', svg(ICON[job.position] || ICON_DEFAULT, 30, ''));   // fixed icons, never data
+    head.appendChild(icon);
+    head.appendChild(el('h2', 'aw-jcard__title', job.title));
+    a.appendChild(head);
+    var facts = el('ul', 'aw-jcard__facts');
+    [['location', job.location], ['language', job.language], ['position', job.position], ['model', job.workModel]].forEach(function (f) {
+      if (!f[1]) return;
+      var item = el('li', f[0] === 'language' ? 'is-lang' : '');
+      item.insertAdjacentHTML('afterbegin', svg(META_ICON[f[0]], 16, 'aw-jcard__fi'));
+      item.appendChild(el('span', '', f[1]));
+      facts.appendChild(item);
+    });
+    a.appendChild(facts);
+    var more = el('span', 'aw-jcard__more', 'View job');
+    more.insertAdjacentHTML('beforeend', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');
+    a.appendChild(more);
+    li.appendChild(a);
+    return li;
+  }
+
+  // ---- grid / list switch, remembered on this device ----
+  var view = 'grid';
+  try { if (localStorage.getItem('aw-jobs-view') === 'list') view = 'list'; } catch (e) {}
+  var viewBtns = Array.prototype.slice.call(document.querySelectorAll('.aw-jview__btn'));
+  function setView(v, redraw) {
+    view = v;
+    list.classList.toggle('aw-jrows--grid', v === 'grid');
+    viewBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false'); });
+    try { localStorage.setItem('aw-jobs-view', v); } catch (e) {}
+    if (redraw) render();
+  }
+  viewBtns.forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.view !== view) setView(b.dataset.view, true); }); });
+  setView(view, false);
+
   function empty() {
     var box = el('div', 'aw-jempty');
     box.appendChild(el('p', '', 'No jobs match these filters right now.'));
@@ -253,7 +310,7 @@
     var shown = jobs.filter(function (job) { return matches(job, q); });
     var active = !!q || NAMES.some(function (n) { return picked[n].length; });
 
-    list.replaceChildren.apply(list, shown.map(row));
+    list.replaceChildren.apply(list, shown.map(view === 'grid' ? card : row));
     var old = list.parentNode.querySelector('.aw-jempty');
     if (old) old.remove();
     if (!shown.length) list.parentNode.appendChild(empty());
