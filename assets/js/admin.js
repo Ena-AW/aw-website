@@ -323,7 +323,7 @@
     var view = $('#adm-view');
     view.innerHTML = '<p class="adm-loading">Loading…</p>';
     var id = parts[1] ? decodeURIComponent(parts[1]) : null;
-    if (!views[tab] && tab === 'social') { setTimeout(route, 50); return; }   // its script is still loading
+    if (!views[tab] && (tab === 'social' || tab === 'analytics')) { setTimeout(route, 50); return; }   // its script is still loading
     var fn = views[tab] ? views[tab](id) : null;
     (fn || jobsList)(view, id);
     view.focus({ preventScroll: true });

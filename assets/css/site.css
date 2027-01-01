@@ -225,3 +225,72 @@ html.lenis.lenis-smooth { scroll-behavior: auto !important; }   /* Lenis animate
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 .lenis.lenis-stopped { overflow: clip; }
 .lenis.lenis-scrolling iframe { pointer-events: none; }   /* only mid-scroll, so the Turnstile check stays clickable */
+
+/* =========================================================================
+   COOKIE CONSENT (assets/js/consent.js)
+   A card in the bottom-left corner on desktop, a sheet along the bottom on phones.
+   Reject and Accept carry the same weight, as the GDPR guidance asks.
+   ========================================================================= */
+.aw-consent {
+  position: fixed; left: 1.25rem; bottom: 1.25rem; z-index: 90;
+  width: min(26rem, calc(100% - 2.5rem)); max-height: calc(100dvh - 2.5rem); overflow: auto;
+  box-sizing: border-box; padding: 1.25rem 1.25rem 1.125rem;
+  border: 1px solid var(--aw-pale); border-radius: 1rem; background: #fff;
+  box-shadow: 0 24px 48px -20px rgba(25, 51, 96, 0.35), 0 2px 6px rgba(25, 51, 96, 0.08);
+  font-family: var(--site-font); color: var(--aw-body);
+  opacity: 0; visibility: hidden; transform: translateY(1rem);
+  transition: opacity 0.35s var(--site-ease), transform 0.45s var(--site-ease), visibility 0s linear 0.45s;
+}
+.aw-consent.is-open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.aw-consent.is-prefs { width: min(30rem, calc(100% - 2.5rem)); }
+.aw-consent__title { margin: 0 0 0.375rem; font-size: 1rem; font-weight: 700; color: var(--aw-ink); }
+.aw-consent__text { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.aw-consent__text a { color: var(--aw-navy); font-weight: 600; text-underline-offset: 2px; }
+.aw-consent :focus-visible { outline: 3px solid var(--aw-navy); outline-offset: 2px; }
+
+.aw-consent__list { margin: 1rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--aw-pale); }
+.aw-consent__row { padding: 0.75rem 0; border-bottom: 1px solid var(--aw-pale); }
+.aw-consent__row p { margin: 0.25rem 0 0 3.25rem; font-size: 0.8125rem; line-height: 1.45; color: var(--aw-muted); }
+.aw-consent__switch { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.9375rem; color: var(--aw-ink); }
+.aw-consent__switch small { margin-left: auto; font-size: 0.75rem; color: var(--aw-muted); }
+.aw-consent__switch input { position: absolute; opacity: 0; width: 2.5rem; height: 1.5rem; margin: 0; cursor: pointer; }
+.aw-consent__switch span {
+  position: relative; flex: none; width: 2.5rem; height: 1.5rem; border-radius: 1rem;
+  background: var(--aw-pale); transition: background-color 0.25s var(--site-ease);
+}
+.aw-consent__switch span::after {
+  content: ""; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(25, 51, 96, 0.3); transition: transform 0.25s var(--site-ease);
+}
+.aw-consent__switch input:checked + span { background: var(--aw-navy); }
+.aw-consent__switch input:checked + span::after { transform: translateX(1rem); }
+.aw-consent__switch input:disabled { cursor: default; }
+.aw-consent__switch input:disabled + span { cursor: default; opacity: 0.55; }
+.aw-consent__switch input:focus-visible + span { outline: 3px solid var(--aw-navy); outline-offset: 2px; }
+
+.aw-consent__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 1rem; }
+.aw-consent__btn {
+  min-height: 2.75rem; padding: 0.625rem 0.875rem;
+  border: 1px solid var(--aw-btn-edge); border-radius: var(--aw-btn-radius); background: #fff; color: var(--aw-navy);
+  font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.25s var(--site-ease), color 0.25s var(--site-ease), transform 0.1s ease-out;
+}
+.aw-consent__btn:hover { background: var(--aw-tint); }
+.aw-consent__btn:active { transform: scale(0.97); }
+.aw-consent__btn[hidden] { display: none; }
+/* Accept and Reject look alike on purpose; Accept sits last and spans the row only for reach */
+.aw-consent__btn--main { grid-column: 1 / -1; background: var(--aw-navy); color: #fff; border-color: var(--aw-btn-edge-dark); }
+.aw-consent__btn--main:hover { background: #12274b; }
+
+@media (max-width: 35.9375rem) {
+  .aw-consent, .aw-consent.is-prefs {
+    left: 0; right: 0; bottom: 0; width: 100%; max-height: 85dvh;
+    border-radius: 1rem 1rem 0 0; border-width: 1px 0 0;
+    padding: 1.125rem var(--site-gutter) calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-consent { transform: none; transition: opacity 0.2s linear, visibility 0s linear 0.2s; }
+  .aw-consent__btn:active { transform: none; }
+}
