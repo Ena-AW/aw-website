@@ -52,9 +52,14 @@ Two repository variables (Settings → Secrets and variables → Actions → Var
 
 At go-live: set `SITE_INDEXING=on`, then submit `https://atleanworld.com/sitemap.xml` in Google Search Console.
 
+## Cookie banner and visit counter
+
+- `assets/js/consent.js` (loaded from the footer on every public page) shows the cookie banner on a first visit and reopens it from **Cookie settings** in the footer. Essential storage is always on; the optional groups (Analytics, Marketing) are off until the visitor allows them. The choice is kept in `localStorage` (`aw-consent`) for 12 months; raise `VERSION` to ask everyone again. Any third-party tool added later must wait for consent: `<script type="text/plain" data-consent="analytics" src="…">` or `window.awConsent.onAllow('analytics', fn)`, and be listed in the Privacy Policy (`#cookies`).
+- `assets/js/track.js` counts page views for the admin's **Analytics** tab, without cookies or browser storage, through the `website-track` Edge Function into `website.page_views` (no IP stored, visitor = daily salted hash, rows kept 13 months). Setup: run `supabase/migrations/20270101190000_website_analytics.sql`, set the secret `ANALYTICS_SALT` (a long random string), then `supabase functions deploy website-track --no-verify-jwt`.
+
 ## Admin panel (`/admin/`)
 
-Sign in with Google, using an Atlean account. Tabs: **Jobs**, **Atlean Talks**, **Home page** (the 3–5 spotlight jobs, in order), **Social media** (planner for Instagram, Facebook and LinkedIn: calendar, list, composer with previews), **Media** and **Users** (admins only).
+Sign in with Google, using an Atlean account. Tabs: **Jobs**, **Atlean Talks**, **Home page** (the 3–5 spotlight jobs, in order), **Social media** (planner for Instagram, Facebook and LinkedIn: calendar, list, composer with previews), **Media**, **Analytics** (visits to the site) and **Users** (admins only).
 
 Article authors get their photo from `media/team/web/<first-last>.webp` when the name matches ("Pedro Maia" → `pedro-maia.webp`); it can be switched off per article.
 

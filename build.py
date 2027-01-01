@@ -63,7 +63,7 @@ ADMIN_OUT = ROOT / "_admin"
 ADMIN_URL = (os.environ.get("ADMIN_URL") or "").strip()
 # What the admin page loads from its own host; everything else comes from the public site.
 ADMIN_FILES = ["assets/css/admin.css", "assets/js/admin-config.js", "assets/js/admin.js",
-               "assets/js/admin-story.js", "assets/js/admin-social.js", "assets/vendor/quill",
+               "assets/js/admin-story.js", "assets/js/admin-social.js", "assets/js/admin-analytics.js", "assets/vendor/quill",
                "assets/vendor/supabase", "media/brand/Atlean-world-logo.png",
                "media/brand/favicon-32.png", "media/brand/favicon.png", "static/favicon.ico"]
 
